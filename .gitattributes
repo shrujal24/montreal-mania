@@ -1,0 +1,2 @@
+# cmd.exe loses its way in a file with the line ends of Unix
+*.bat text eol=crlf
