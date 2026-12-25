@@ -80,11 +80,12 @@ export class FarTrees {
     g.queue.submit([enc.finish()]); sheets.forEach((t, i) => this.pack.colour(t, [0, 0, sw, sh], this.sheet, i)); this.pack.flush(...sheets); this.pack.rest(); for (const t of [...big, deep]) t.destroy(); shots.destroy();
   }
 
+  private sorted: [number, number] = [NaN, NaN];
   update(cam: { x: number; y: number; z: number }, planes: ArrayLike<number>, lodScale: number, season: number): void {
     if (!this.pipes) return; const look = season === Season.Winter ? 2 : season === Season.Autumn ? 1 : 0; if (look !== this.look) { this.look = look; this.take(look); }
-    const at = this.at, V = this.ids, reach = this.reach / lodScale; let n = 0; for (const c of this.cells) c.d = Math.hypot(c.x - cam.x, c.z - cam.z); this.cells.sort((a, b) => a.d - b.d); // nearest first: what stands behind is hidden cheaply
+    const at = this.at, V = this.ids, reach = this.reach / lodScale; let n = 0; if (!(Math.hypot(cam.x - this.sorted[0], cam.z - this.sorted[1]) < 6)) { this.sorted = [cam.x, cam.z]; for (const c of this.cells) c.d = Math.hypot(c.x - cam.x, c.z - cam.z); this.cells.sort((a, b) => a.d - b.d); } // nearest first: what stands behind is hidden cheaply
     for (const c of this.cells) {
-      if (c.d + c.r < reach * 0.5) continue; let out = false; for (let k = 0; k < 20; k += 4) if (planes[k]! * c.x + planes[k + 1]! * c.y + planes[k + 2]! * c.z + planes[k + 3]! < -c.r) { out = true; break; } if (out) continue;
+      if (c.d + c.r + 6 < reach * 0.5) continue; let out = false; for (let k = 0; k < 20; k += 4) if (planes[k]! * c.x + planes[k + 1]! * c.y + planes[k + 2]! * c.z + planes[k + 3]! < -c.r) { out = true; break; } if (out) continue;
       for (let i = c.a; i < c.b; i++) { const o = i * 3, up = coming(reach, at[o + 2]!, Math.hypot(at[o]! - cam.x, at[o + 1]! - cam.z)); if (up >= 1) continue; const e = up <= 0 ? i : some(i, up, true); if (e !== null) V[n++] = e; }
     }
     this.stats.drawn = n; this.mi.visible = n > 0; (this.mi as any).instancingCount = n; if (n) upload(this.vis, V, 0, n);

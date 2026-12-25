@@ -32,6 +32,8 @@ import toneSrc from './wgsl/tonemap.wgsl' with { type: 'text' };
 import fieldSrc from './wgsl/fields.wgsl' with { type: 'text' };
 import carrySrc from './wgsl/carry.wgsl' with { type: 'text' };
 import { assemble } from './gpu.ts';
+import { Veil } from './veil.ts';
+import { easy } from '../shared/easy.ts';
 
 export interface SkyLike { passes: pc.FramePass[]; map: pc.Texture; sh: pc.StorageBuffer; /** 12 × vec4f, parameters of `skyDiscs`. */ discs: pc.StorageBuffer; sunColor: number[]; moonColor: number[]; /** Density of the haze against a usual day. */ haze?: number; update(env: EnvState, dt: number, camY: number): void }
 
@@ -88,6 +90,7 @@ export class Renderer {
   /** Vehicles as boxes, see cars.wgsl: 32 x 32 cells of eight addresses, then sixteen numbers per box. */ private readonly cars: pc.StorageBuffer; private readonly carData = new Uint32Array(BOX_AT * 4 + MAX_BOXES * 16).fill(0xffffffff); private readonly carFloats = new Float32Array(this.carData.buffer);
   private readonly dynCells: pc.StorageBuffer; private readonly dynData = new Uint32Array(32 * 32 * DYN_SLOTS).fill(0xffffffff); private readonly dynWeight = new Float32Array(32 * 32 * DYN_SLOTS);
 
+  /** What stands behind buildings, see veil.ts. */ readonly veil: Veil;
   rt = { reflections: true, shadows: true, gi: true, volumetrics: true };
   /** The city is drawn with `scale` × `scale` of `base` pixels, and rebuilt from many such frames with up to `output` pixels. All three may change at any time. */
   scale = 0.67; base = 2.3e6; output = 5.3e6;
@@ -137,7 +140,7 @@ export class Renderer {
   /** What there is to draw; see furnish(). */ world!: WorldBuffers;
 
   /** Needs nothing of the city yet, so that its programs can be compiled while the files travel. */
-  constructor(readonly app: pc.AppBase, readonly camera: pc.Entity, readonly sky: SkyLike) {
+  constructor(readonly app: pc.AppBase, readonly camera: pc.Entity, readonly sky: SkyLike) { this.veil = new Veil(app.graphicsDevice); if (easy()) this.rt.gi = this.rt.reflections = false;
     const device = (this.device = app.graphicsDevice);
     this.frame = new FrameData(device); this.metro = new MetroLight(device); noiseTable(device);
     this.lights = storage(device, 48 * MAX_LIGHTS);
@@ -308,6 +311,7 @@ export class Renderer {
       }),
       P('SunRays', ['sun'], () => { const t = this.t, f = this.flip; return both('sun', { gbN: t.gbN, gbA: t.gbA, gbV: t.gbV, gbDepth: t.depth, shadowH: this.shadowH[this.sweep.front]!, before: t.shadow[1 - f]!, outTex: t.shadow[f]! }, t.w, t.h); }),
       P('HalfRes', ['down'], () => { const t = this.t; this.k.down!.set({ gbN: t.gbN, gbDepth: t.depth, outTex: t.halfN[this.flip]!, halfRes: half() }).threads(t.hw, t.hh); }),
+      this.veil.pass(d, () => (this.metro.state ? null : this.t.halfN[this.flip]!)),
       P('TraceGI', ['gi'], () => {
         const t = this.t;
         return this.rt.gi && both('gi', { gbN: t.gbN, gbDepth: t.depth, gbA: t.gbA, history: this.last, shadowH: this.shadowH[this.sweep.front]!, outTex: t.giRaw, halfRes: half(), gbV: t.gbV, halfPrev: t.halfN[1 - this.flip]!, giOld: t.gi[1 - this.flip]! }, t.hw, t.hh);
@@ -409,6 +413,7 @@ export class Renderer {
     f.vec('camPos', p.x, p.y, p.z, env.time % 3600); f.vec('prevCamPos', this.prevCam[0]!, this.prevCam[1]!, this.prevCam[2]!, dt);
     f.vec('eye', p.x, p.y + up, p.z, up); f.vec('prevEye', this.prevCam[0]!, this.prevCam[1]! + this.prevUp, this.prevCam[2]!, this.prevUp);
     this.prevCam = [p.x, p.y, p.z]; this.prevUp = up;
+    this.veil.look(this.vpu.data, p.x, p.y, p.z, -m[8]!, -m[9]!, -m[10]!, !this.metro.state);
     f.vec('camFwd', -m[8]!, -m[9]!, -m[10]!, tan); f.vec('camRight', m[0]!, m[1]!, m[2]!, asp); f.vec('camUp', m[4]!, m[5]!, m[6]!, near);
     f.vec('res', t.w, t.h, 1 / t.w, 1 / t.h); f.vec('outRes', this.outW, this.outH, 1 / this.outW, 1 / this.outH);
     f.vec('jitter', jx / t.w, jy / t.h);
@@ -452,11 +457,14 @@ export class Renderer {
     return new pc.Vec3().add2(a.clone().mulScalar(-Math.sin(best)), b.clone().mulScalar(Math.cos(best)));
   }
 
+  private farAt: [number, number] = [NaN, NaN];
   private updateCascades(p: pc.Vec3): void {
     const L = this.keyDir as [number, number, number], f = this.frame, radii = [28, 150];
     const cf = this.camera.forward;
     const up = this.gridUp(L);
-    for (let c = 0; c < 2; c++) {
+    // a small chip draws the shadows further off for every second frame; for the other one map, matrix and lists stay as they were
+    const rests = easy() && (this.frameIndex & 1) === 1 && Math.hypot(p.x - this.farAt[0], p.z - this.farAt[1]) < 4; if (rests) { if (this.sunMaps[1]) this.sunMaps[1].enabled = false; } else this.farAt = [p.x, p.z];
+    for (let c = 0; c < (rests ? 1 : 2); c++) {
       const R = radii[c]!, e = this.shadowCams[c]!, texel = (2 * R) / SHADOW_SIZE;
       // look slightly ahead of the camera, snap to texels in light space
       const ahead = R * 0.62, tx = p.x + cf.x * ahead, tz = p.z + cf.z * ahead, ty = Math.max(0, Math.min(p.y, 60)) * 0.5;

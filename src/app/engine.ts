@@ -3,7 +3,7 @@ import * as pc from 'playcanvas';
 import { computeAhead } from '../render/ahead.ts';
 import { floatMaps } from '../render/floatmap.ts';
 import { preprocessOnce } from '../render/preprocess.ts';
-import { decideEasy } from '../shared/easy.ts';
+import { decideEasy, easy } from '../shared/easy.ts';
 import { sweep } from '../shared/room.ts';
 
 export class NoWebGpu extends Error {}
@@ -40,7 +40,8 @@ export async function createEngine(canvas: HTMLCanvasElement, maxPixels: number)
   const fit = () => { setResolution(device, maxPixels); app.resizeCanvas(); camera.camera!.fov = sight(touch); };
   let stale = false; window.addEventListener('resize', () => { stale = true; }); // a new size empties the canvas, so it waits for the next frame
   // skipped refreshes cost nothing: neither the city nor the picture moves on
-  let divisor = 1, beat = 0, stamp = 0; const tick = app.tick; app.tick = (t?: number, xr?: unknown) => { stamp = t ?? performance.now(); if (stale) { stale = false; fit(); } else if (divisor > 1 && ++beat % divisor) { (app as unknown as { requestAnimationFrame(): void }).requestAnimationFrame(); return; } (tick as (t?: number, xr?: unknown) => void)(t, xr); };
+  let divisor = 1, beat = 0, stamp = 0, drawn = 0; const tick = app.tick; app.tick = (t?: number, xr?: unknown) => { stamp = t ?? performance.now(); if (stale) { stale = false; fit(); } else if (divisor > 1 && ++beat % divisor && !(easy() && stamp - drawn > 27)) { // (a refresh that comes late by itself is not left out as well: that made 20 pictures a second out of 30)
+      (app as unknown as { requestAnimationFrame(): void }).requestAnimationFrame(); return; } drawn = stamp; beat = 0; (tick as (t?: number, xr?: unknown) => void)(t, xr); };
   const chip = { vendor: info?.vendor ?? '', kind: `${info?.architecture ?? ''} ${info?.description ?? ''}${(info as { isFallbackAdapter?: boolean } | undefined)?.isFallbackAdapter ? ' software' : ''}` };
   return { chip, app, device, camera, compiled, stamp: () => stamp, setDivisor: (n) => { divisor = n; }, setPixels: (m) => { if (m !== maxPixels) { maxPixels = m; fit(); } } };
 }

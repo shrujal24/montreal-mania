@@ -129,7 +129,7 @@ export class Land {
     this.ready = this.load(files).catch((e) => { console.warn('no land around the harbour:', e); });
   }
 
-  update(env: EnvState, dt: number, cam: { x: number; y: number; z: number }, water: boolean): void { this.ways?.update(env.hour, dt); this.homes?.update(cam, this.r.planes); this.wood?.update(cam, this.r.planes); this.works?.update(env, dt, env.time, cam, this.r.planes); this.boats?.update(env, dt, cam, this.r.planes, water); }
+  update(env: EnvState, dt: number, cam: { x: number; y: number; z: number }, water: boolean): void { this.ways?.update(env.hour, dt); this.homes?.update(cam, this.r.planes, this.r.veil); this.wood?.update(cam, this.r.planes); this.works?.update(env, dt, env.time, cam, this.r.planes); this.boats?.update(env, dt, cam, this.r.planes, water); }
 
   private async load(files: Promise<LandFiles>): Promise<void> {
     const { file, lines, maps } = await files, t0 = performance.now(), { device, r } = this;

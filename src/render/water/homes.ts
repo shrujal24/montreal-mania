@@ -2,6 +2,7 @@
  * The town around the modelled square: tens of thousands of houses, shops and halls as boxes with roofs, each four words long.
  * The shader builds the walls and slopes that face the viewer, and draws bricks, windows, doors and shingles on them.
  */
+import { boxOf, type Box, type Veil } from '../veil.ts';
 import * as pc from 'playcanvas';
 import { registerChunk, storage, upload } from '../gpu.ts';
 import { wgslMaterial } from '../material.ts';
@@ -38,11 +39,13 @@ export class Homes {
     const mi = (this.mesh = new pc.MeshInstance(mesh, m, new pc.GraphNode('Homes'))); mi.setInstancing(true); mi.instancingCount = 0; mi.cull = false; mi.visible = false;
   }
 
-  update(cam: { x: number; y: number; z: number }, planes: ArrayLike<number>): void {
-    let n = 0; const B = this.batches; for (const o of this.order) o.d = Math.hypot(Math.max(o.c.x0 - cam.x, 0, cam.x - o.c.x1), Math.max(cam.y - o.c.top, 0), Math.max(o.c.z0 - cam.z, 0, cam.z - o.c.z1)); this.order.sort((a, b) => a.d - b.d); // nearest first: they hide what stands behind them
+  private sorted: [number, number, number] = [NaN, NaN, NaN];
+  private readonly boxes = new Map<TownCell, Box>(); private box(c: TownCell): Box { const b = boxOf(c.x0, 0, c.z0, c.x1, c.top, c.z1); this.boxes.set(c, b); return b; }
+  update(cam: { x: number; y: number; z: number }, planes: ArrayLike<number>, veil?: Veil): void {
+    let n = 0; const B = this.batches; if (!(Math.hypot(cam.x - this.sorted[0], cam.z - this.sorted[1]) + Math.abs(cam.y - this.sorted[2]) < 6)) { this.sorted = [cam.x, cam.z, cam.y]; for (const o of this.order) o.d = Math.hypot(Math.max(o.c.x0 - cam.x, 0, cam.x - o.c.x1), Math.max(cam.y - o.c.top, 0), Math.max(o.c.z0 - cam.z, 0, cam.z - o.c.z1)); this.order.sort((a, b) => a.d - b.d); } // nearest first: they hide what stands behind them
     for (const { d, c } of this.order) {
       if (d > REACH[0]) break; const x = (c.x0 + c.x1) / 2, y = c.top / 2, z = (c.z0 + c.z1) / 2, r = Math.hypot(c.x1 - c.x0, c.top, c.z1 - c.z0) / 2; let out = false; for (let k = 0; k < 20; k += 4) if (planes[k]! * x + planes[k + 1]! * y + planes[k + 2]! * z + planes[k + 3]! < -r) { out = true; break; } if (out) continue;
-      let at = c.first; for (let l = 0; l < REACH.length; l++) { const m = c.many[l]!; if (d < REACH[l]!) for (let i = 0; i < m; i += BATCH) { B[n * 2] = at + i; B[n++ * 2 + 1] = Math.min(BATCH, m - i) | (l << 16); } at += m; }
+      if (veil?.hides(this.boxes.get(c) ?? this.box(c))) continue; let at = c.first; for (let l = 0; l < REACH.length; l++) { const m = c.many[l]!; if (d < REACH[l]!) for (let i = 0; i < m; i += BATCH) { B[n * 2] = at + i; B[n++ * 2 + 1] = Math.min(BATCH, m - i) | (l << 16); } at += m; }
     }
     this.mesh.visible = n > 0; this.mesh.instancingCount = n; if (n) upload(this.buf, B, 0, n * 2);
   }

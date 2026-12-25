@@ -16,7 +16,7 @@ function partOf(device: pc.GraphicsDevice, whole: pc.Mesh, t: Tile): pc.Mesh {
 
 /** Sorts the painted marks into squares of the city, so that only those in sight are drawn; within a square they keep their order. */
 function patches(marks: ArrayBuffer, n: number): { bytes: Uint8Array; parts: { first: number; count: number; min: number[]; max: number[] }[] } {
-  const SIDE = 160, WORDS = 12, f = new Float32Array(marks), u = new Uint32Array(marks), out = new Uint32Array(n * WORDS), by = new Map<number, number[]>(), parts: { first: number; count: number; min: number[]; max: number[] }[] = [];
+  const SIDE = 240, WORDS = 12, f = new Float32Array(marks), u = new Uint32Array(marks), out = new Uint32Array(n * WORDS), by = new Map<number, number[]>(), parts: { first: number; count: number; min: number[]; max: number[] }[] = [];
   for (let i = 0; i < n; i++) { const o = i * WORDS, k = Math.floor(f[o]! / SIDE) * 4096 + Math.floor(f[o + 1]! / SIDE), l = by.get(k); if (l) l.push(i); else by.set(k, [i]); } let at = 0;
   for (const l of by.values()) {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity], first = at, see = (x: number, y: number, z: number, r: number): void => { [x, y, z].forEach((v, a) => { min[a] = Math.min(min[a]!, v - r); max[a] = Math.max(max[a]!, v + r); }); };
@@ -43,6 +43,6 @@ export function addGround(device: pc.GraphicsDevice, r: Renderer, g: GroundMesh,
     const m = new pc.Mesh(device); m.vertexBuffer = quad.vertexBuffer; m.indexBuffer[0] = quad.indexBuffer[0]!; m.primitive[0] = quad.primitive[0]!; m.aabb = new pc.BoundingBox(new pc.Vec3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new pc.Vec3((x1 - x0) / 2 + 1, (y1 - y0) / 2 + 1, (z1 - z0) / 2 + 1));
     const b = new pc.MeshInstance(m, paint, new pc.GraphNode()); b.setCustomAabb(m.aabb); b.setInstancing(true as any, true); (b as any).instancingCount = count; b.setParameter('markFirst', first); b.cull = true; return b;
   })];
-  r.gLayer.addMeshInstances(list, true);
+  for (const m of list) r.veil.over(m); r.gLayer.addMeshInstances(list, true);
   return list;
 }

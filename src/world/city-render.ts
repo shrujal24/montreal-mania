@@ -17,7 +17,7 @@ export async function addCity(device: pc.GraphicsDevice, r: Renderer, city: Pick
   const list: pc.MeshInstance[] = []; await each(city.chunks, (c) => {
     const mesh = rawMesh(device, c.positions, [{ semantic: pc.SEMANTIC_POSITION, components: 4 }], c.positions.length / 4, c.indices, c.min, c.max);
     const mi = new pc.MeshInstance(mesh, c.far ? horizon : near, new pc.GraphNode());
-    mi.cull = true; list.push(mi);
+    mi.cull = true; r.veil.over(mi); list.push(mi);
   });
   r.gLayer.addMeshInstances(list, true);
   return { list, walls: near };

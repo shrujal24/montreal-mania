@@ -14,6 +14,7 @@ import * as pc from 'playcanvas';
 import { at, cutOf, missing, smallOf } from '../shared/at.ts';
 import { withDevice } from '../shared/device.ts';
 import { hire } from '../shared/room.ts';
+import { easy } from '../shared/easy.ts';
 import type { Ask, Hold, Order, Placed, Squares } from '../workers/pictures.ts';
 import type { Packer } from './bc.ts';
 
@@ -46,7 +47,9 @@ export function seenFrom(name: string, list: Float32Array): void { seen.set(name
 export class Late {
   private queue: Large[] = []; private left = 0; private readonly squares: { of: Large; x: number; y: number; img: ImageBitmap }[] = []; private readonly open = new Map<Large, number>(); private readonly groups: Group[] = [];
   private pack: Packer | undefined; private worker: Worker | undefined; private shown = false; private finish!: () => void; private readonly ordered = { x: Infinity, z: Infinity };
-  private held = false;
+  private held = false; private beat = 0; private readonly was = { x: 0, z: 0, v: 0 };
+  /** Whether the visitor drives or flies: on a small computer a square costs the time of half a frame. */
+  private fast(dt: number): boolean { const w = this.was, v = Math.hypot(here.x - w.x, here.z - w.z) / Math.max(dt, 1e-3); w.x = here.x; w.z = here.z; w.v += (v - w.v) * 0.2; return w.v > 3; }
   /** All large pictures are in place. */ readonly done = new Promise<void>((ok) => { this.finish = ok; });
   constructor() { late = this; }
 
@@ -88,7 +91,7 @@ export class Late {
   get idle(): boolean { return this.shown && !!this.pack && !this.left; }
   /** Once per frame. */
   update(dt: number): void {
-    if (!this.shown) return; if (this.worker) { this.look(); this.place(); }
+    if (!this.shown) return; if (this.worker) { this.look(); if (!easy() || ++this.beat % (this.fast(dt) ? 12 : 3) === 0) this.place(); }
     for (const g of this.groups) if (g.lod > 0 && !g.batches.some((b) => this.waits(b))) { const was = Math.ceil(g.lod * 16); g.lod = Math.max(0, g.lod - (dt * OVER) / SHARPEN); const now = Math.ceil(g.lod * 16); if (now !== was) for (const b of g.batches) this.clamp(this.pack!, b.texture!, now / 16); }
   }
 

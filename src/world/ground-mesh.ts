@@ -19,9 +19,9 @@ function bentPaint(data: ArrayBuffer, count: number): { data: ArrayBuffer; count
 }
 
 /** Side of a tile of the ground, metres. */
-const TILE = 480;
+const TILE = 200;
 export interface Tile { base: number; count: number; min: [number, number, number]; max: [number, number, number] }
-/** The same triangles sorted into squares, so that the engine can leave out the ground behind and beside the visitor: the whole map is half a million triangles. */
+/** The same triangles sorted into squares, so that the ground behind and beside the visitor can be left out, and what buildings hide (render/veil.ts): the whole map is half a million triangles. */
 function inTiles(v: Float32Array, idx: Uint32Array): { idx: Uint32Array; tiles: Tile[] } {
   const cols = Math.ceil(WORLD.sizeX / TILE), rows = Math.ceil(WORLD.sizeZ / TILE), n = idx.length / 3, of = new Uint16Array(n), at = new Uint32Array(cols * rows + 1), cell = (a: number, b: number, c: number, min: number, most: number): number => Math.min(most - 1, Math.max(0, Math.floor(((a + b + c) / 3 - min) / TILE)));
   for (let t = 0; t < n; t++) { const a = idx[t * 3]! * 6, b = idx[t * 3 + 1]! * 6, c = idx[t * 3 + 2]! * 6; at[(of[t] = cell(v[a + 2]!, v[b + 2]!, v[c + 2]!, WORLD.minZ, rows) * cols + cell(v[a]!, v[b]!, v[c]!, WORLD.minX, cols)) + 1]!++; }

@@ -8,6 +8,7 @@ import * as pc from 'playcanvas';
 import { rest } from '../shared/breathe.ts';
 import type { Geo, PartDef } from '../core/geo.ts';
 import { LEAN } from '../shared/device.ts';
+import { easy } from '../shared/easy.ts';
 import { isLarge, Shelf } from './shelf.ts';
 import { materialTable } from '../core/materials.ts';
 import type { Renderer, WorldBuffers } from '../render/renderer.ts';
@@ -33,13 +34,13 @@ interface Model {
   /** Bounding sphere around (0, cy, 0). */ radius: number; cy: number; /** half its width, its lower end, its top */ r: number; foot: number; top: number; shadow: number; standIn: boolean;
   /** Its moving parts, and a level finer than all others, see `refine`. */ moves: PartDef[]; fine: Level | null;
   /** built later, see `late` */ late: boolean; list: number[]; inst: Uint32Array; dyn0: number; dynN: number; draws: Draw[]; hidden: boolean; /** Does anything of it change with the distance? */ blends: boolean;
-  /** Neighbouring instances: centre xyz, radius around all of their bounding spheres, first and end index into `inst`. */ cells: Float32Array;
+  /** Neighbouring instances: centre xyz, radius around all of their bounding spheres, first and end index into `inst`. */ cells: Float32Array; /** Neighbouring patches, 8 by 8, in the same way: first and end index into `cells`. There are fifty thousand patches in the city, and most are out of reach. */ blocks: Float32Array;
 }
 /** Fixed instances that were in sight a moment ago, with some room around the picture: entries and levels. They are looked for again when the eye has moved or turned by more than that room, or after some frames. */
 interface Seen { n: number; live: Uint32Array; tmp: Uint8Array; until: number; pose: Pose }
 /** Where the eye and both shadow maps were in one frame, shared by all lists made in it, and whether that is still near enough for each view, asked once per frame. */
-interface Pose { x: number; y: number; z: number; lod: number; planes: Float32Array; casc: { x: number; z: number; r: number }[]; asked: number; ok: boolean[] }
-/** The room: metres to every side, and share of the distance. A list may be used for so many frames. */ const SLACK = 1.2, TURN = 0.045, FRAMES = 40;
+interface Pose { x: number; y: number; z: number; lod: number; planes: Float32Array; casc: { x: number; z: number; r: number }[]; asked: number; ok: boolean[]; /** Most of the room is used up: time to look again, a few models in each frame. */ soon: boolean }
+/** The room: metres to every side, and share of the distance. A list may be used for so many frames. */ const TURN = 0.045, FRAMES = 40; /** Small computers get more of it: in a moving car a list with little room was good for one or two frames. */ let SLACK = 1.2;
 export interface ModelOpts { lodDist?: number[]; maxDist?: number; /** metres: how far away it still casts a mapped shadow */ shadow?: number; /** beyond maxDist something else stands for it (fartrees.ts), and it still casts its shadow */ standIn?: boolean; /** parts of it can come loose, see `cutOut` */ cuts?: boolean }
 export interface Placement { x: number; y: number; z: number; yaw: number; /** of a crane: how far it may turn to either side, how far its hook may come down */ arc?: number; drop?: number; sx?: number; sy?: number; tint?: number; bits?: number; seed?: number; pitch?: number }
 
@@ -107,14 +108,14 @@ export class Objects {
     for (const p of p0.parts) { const h = p.level; this.parts.push(...p.pivot, kindOf(p), p.radius ?? 0.3, p.rate ?? p.when ?? (h ? 1 : 0), h ? h[1] - p.pivot[1] : p.rise?.[0] ?? 0, h ? h[2] - p.pivot[2] : p.rise?.[1] ?? 0); }
     const lo = p0.min[1], hi = p0.max[1], cy = (lo + hi) / 2, wide = p0.parts.reduce((r, { kind, pivot: a, level: b }) => (kind === 'slew' && b ? Math.max(r, Math.hypot(a[0], a[2]) + Math.hypot(b[0] - a[0], b[2] - a[2])) : r), p0.r), radius = Math.hypot(wide, (hi - lo) / 2);
     const shelf = LEAN && !o.standIn && (lods[0] instanceof Shelf || isLarge(ps)) ? { all: lods.map((q, i) => (q instanceof Shelf ? q : new Shelf(ps[i]!))), dist: o.lodDist ?? [], from: ps.length } : undefined;
-    this.models.push({ id, moves: p0.parts, fine: null, late: false, lods: shelf ? [] : ps.map((p) => meshes(this.device, p, o.cuts)), lodDist: o.lodDist ?? [], maxDist: o.maxDist ?? 1e9, partBase, shelf, radius, cy, r: p0.r, foot: lo, top: hi, shadow: o.shadow ?? 160, standIn: o.standIn ?? false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] });
+    this.models.push({ id, moves: p0.parts, fine: null, late: false, lods: shelf ? [] : ps.map((p) => meshes(this.device, p, o.cuts)), lodDist: o.lodDist ?? [], maxDist: o.maxDist ?? 1e9, partBase, shelf, radius, cy, r: p0.r, foot: lo, top: hi, shadow: o.shadow ?? 160, standIn: o.standIn ?? false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0), blocks: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] });
     return this.models.length - 1;
   }
 
   /** A model that is not there yet, because hardly anybody gets to see it: only a name, until `fill` gives it a shape. It moves in reserved slots, casts no mapped shadow and has one level. */
   late(id: string, maxDist: number, /** its moving parts, in the order of the shape: 'wheel', 'steer' or 'spin' */ parts: readonly PartDef[] = []): number {
     const partBase = parts.length ? this.parts.length / 4 : 0; for (const p of parts) this.parts.push(...p.pivot, PART_KIND[p.kind], p.radius ?? 0.3, 0, 0, 0);
-    this.models.push({ id, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist, partBase, radius: 0, cy: 0, r: 0, foot: 0, top: 0, shadow: 0, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: true, cells: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] }); return this.models.length - 1;
+    this.models.push({ id, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist, partBase, radius: 0, cy: 0, r: 0, foot: 0, top: 0, shadow: 0, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: true, cells: new Float32Array(0), blocks: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] }); return this.models.length - 1;
   }
   /** Its shape, any time after `finish`, out of materials that were there from the start. */
   fill(model: number, geo: Geo): void {
@@ -122,7 +123,7 @@ export class Objects {
     m.cy = (lo + hi) / 2; m.r = p.r; m.foot = lo; m.top = hi; m.radius = Math.hypot(p.r, (hi - lo) / 2); m.lods = [meshes(this.device, p)]; const add: pc.MeshInstance[][] = [[], [], []]; this.drawn(m, add); this.r.gLayer.addMeshInstances(add[0]!, true);
   }
   /** Models without a shape of their own that can each show what has come loose from another one (cuts.ts). Before `finish`. */
-  loosePieces(n: number): number[] { return Array.from({ length: n }, (_, k) => this.models.push({ id: `piece.${k}`, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist: 1e9, partBase: 0, radius: 2.4, cy: 1.8, r: 1, foot: 0, top: 3.6, shadow: 90, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] }) - 1); }
+  loosePieces(n: number): number[] { return Array.from({ length: n }, (_, k) => this.models.push({ id: `piece.${k}`, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist: 1e9, partBase: 0, radius: 2.4, cy: 1.8, r: 1, foot: 0, top: 3.6, shadow: 90, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0), blocks: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] }) - 1); }
   private readonly kept = new Map<number, { from: number; ib: pc.IndexBuffer; ranges: readonly Int32Array[]; levels: number }>();
   /**
    * Takes triangles out of a model and shows those of its finest level as the piece `into`, from the same vertices. Each of `ranges`: for every level the first index and the count of solid triangles, then the same of those with
@@ -192,7 +193,7 @@ export class Objects {
     const l = this.dirty.sort((a, b) => a - b); for (let k = 0; k < l.length; ) { const a = l[k]!; let b = a; while (k < l.length && l[k]! - b <= 48) b = l[k++]!; this.insts.write(a * 64, this.f, a * 16, (b - a + 1) * 16); } l.length = 0;
   }
   /** One of its instances goes up to `by` metres farther from where it was placed than it is looked for (knocked.ts), or less again. */
-  stray(model: number, slot: number, by: number): void { const m = this.models[model]; if (!m) return; for (let q = 0; q < m.cells.length; q += 6) { const a = m.cells[q + 4]!, b = m.cells[q + 5]!; for (let k = a; k < b; k++) if (m.inst[k] === slot) { m.cells[q + 3]! += by; m.seen.fill(null); return; } } }
+  stray(model: number, slot: number, by: number): void { const m = this.models[model]; if (!m) return; for (let q = 0; q < m.cells.length; q += 6) { const a = m.cells[q + 4]!, b = m.cells[q + 5]!; for (let k = a; k < b; k++) if (m.inst[k] === slot) { m.cells[q + 3]! += by; for (let g = 0; g < m.blocks.length; g += 6) if (q >= m.blocks[g + 4]! && q < m.blocks[g + 5]!) m.blocks[g + 3]! += by; m.seen.fill(null); return; } } }
   hides(model: number): boolean { return model >= 0 && this.models[model]!.hidden; }
   /** How much of a moving thing is there: below 1 only some of its pixels are drawn. */
   setThere(slot: number, share: number): void { this.there[slot - this.dynStart] = share; }
@@ -262,15 +263,21 @@ export class Objects {
 
   /** Sort a model's fixed instances into patches of the city, so that far or hidden ones are skipped together. */
   private group(m: Model): void {
-    const f = this.f, S = 72, key = (i: number) => Math.floor(f[i * 16]! / S) * 4096 + Math.floor(f[i * 16 + 2]! / S), l = m.list.map((i) => [key(i), i] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cells: number[] = [];
+    const f = this.f, S = 72, key = (i: number) => { const a = Math.floor(f[i * 16]! / S) + 2048, b = Math.floor(f[i * 16 + 2]! / S) + 2048; return ((a >> 3) * 512 + (b >> 3)) * 64 + (a & 7) * 8 + (b & 7); }, l = m.list.map((i) => [key(i), i] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cells: number[] = [], blocks: number[] = []; let last = -1;
     m.inst = Uint32Array.from(l, (q) => q[1]);
     for (let a = 0; a < l.length; ) {
       let b = a; const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
       for (; b < l.length && l[b]![0] === l[a]![0]; b++) { const o = l[b]![1] * 16; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, f[o + k]!); hi[k] = Math.max(hi[k]!, f[o + k]!); } }
       const c = [0, 1, 2].map((k) => (lo[k]! + hi[k]!) / 2); let r = 0;
       for (let q = a; q < b; q++) { const o = l[q]![1] * 16, s = Math.max(f[o + 8]!, f[o + 9]!); r = Math.max(r, Math.hypot(f[o]! - c[0]!, f[o + 1]! + m.cy * f[o + 9]! - c[1]!, f[o + 2]! - c[2]!) + m.radius * s); }
+      const block = Math.floor(l[a]![0] / 64); if (block !== last) { last = block; blocks.push(0, 0, 0, 0, cells.length, 0); } blocks[blocks.length - 1] = cells.length + 6;
       cells.push(c[0]!, c[1]!, c[2]!, r, a, b); a = b;
     }
+    for (let q = 0; q < blocks.length; q += 6) { // a ball around all patches of a block
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let p = blocks[q + 4]!; p < blocks[q + 5]!; p += 6) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, cells[p + k]! - cells[p + 3]!); hi[k] = Math.max(hi[k]!, cells[p + k]! + cells[p + 3]!); }
+      for (let k = 0; k < 3; k++) blocks[q + k] = (lo[k]! + hi[k]!) / 2; for (let p = blocks[q + 4]!; p < blocks[q + 5]!; p += 6) blocks[q + 3] = Math.max(blocks[q + 3]!, Math.hypot(cells[p]! - blocks[q]!, cells[p + 1]! - blocks[q + 1]!, cells[p + 2]! - blocks[q + 2]!) + cells[p + 3]!);
+    }
+    m.blocks = new Float32Array(blocks);
     m.cells = new Float32Array(cells); m.seen = [null, null, null]; m.tight = new Float32Array(l.length * 5);
     for (let k = 0; k < l.length; k++) { this.tighten(m, k); this.owner.set(m.inst[k]!, { m, k }); }
   }
@@ -278,7 +285,7 @@ export class Objects {
   /** Whether what was found from a pose still holds for a view. */
   private holds(p: Pose, view: number, cam: { x: number; y: number; z: number }, planes: Float32Array, lod: number, casc: readonly { x: number; z: number; r: number }[]): boolean {
     if (p.asked !== this.tick) {
-      p.asked = this.tick; const near = lod === p.lod && Math.abs(cam.x - p.x) + Math.abs(cam.y - p.y) + Math.abs(cam.z - p.z) < SLACK * 0.8; let same = near;
+      p.asked = this.tick; const near = lod === p.lod && Math.abs(cam.x - p.x) + Math.abs(cam.y - p.y) + Math.abs(cam.z - p.z) < SLACK * 0.8; let same = near; p.soon = Math.abs(cam.x - p.x) + Math.abs(cam.y - p.y) + Math.abs(cam.z - p.z) > SLACK * 0.4;
       for (let k = 0; same && k < 20; k += 4) if (Math.abs(planes[k]! - p.planes[k]!) + Math.abs(planes[k + 1]! - p.planes[k + 1]!) + Math.abs(planes[k + 2]! - p.planes[k + 2]!) > TURN * 0.8) same = false;
       p.ok[0] = same; for (let v = 1; v < VIEWS; v++) { const c = casc[v - 1]!, q = p.casc[v - 1]!; p.ok[v] = near && Math.abs(c.x - q.x) + Math.abs(c.z - q.z) + Math.abs(c.r - q.r) < SLACK * 0.8; }
     }
@@ -292,8 +299,9 @@ export class Objects {
     const f = this.f, V = this.visData, tmp = this.lodTmp, live = this.live, cnt = this.cnt, off = this.off; let top = 0, tris = 0, inst = 0, n = 0;
     const put = (entry: number | null, level: number, part: boolean): void => { if (entry === null) return; const at = level * 2 + (part ? 1 : 0); live[n] = entry; tmp[n++] = at; cnt[at]!++; };
     let pose: Pose | null = null;
+    if (easy()) SLACK = 7; let at0 = 0;
     for (const m of this.models) {
-      if (!m.draws.length) continue; const L = m.lods.length, cells = m.cells, C = m.hidden || !L ? 0 : cells.length;
+      at0++; if (!m.draws.length) continue; const L = m.lods.length, cells = m.cells, C = m.hidden || !L ? 0 : cells.length;
       for (let view = 0; view < VIEWS; view++) {
         if (view > 0 && m.shadow <= 0) continue;
         const all = view === 0 && m.fine ? L + 1 : L; for (let l = 0; l < all * 2; l++) cnt[l] = 0; const given = view === 0 && this.giving.length > 0 && m.radius < 1;
@@ -301,10 +309,14 @@ export class Objects {
         // the first map with one level for all, so that nothing changes there; the second changes as softly as the picture. Both make do with the next coarser level
         const first = c ? Math.min(L - 1, 1) : 0, last = view === 1 ? 0 : L - 1 - first;
         const was = m.seen[view]!; const k0 = m.dyn0, k1 = m.dyn0 + (m.hidden || !L ? 0 : m.dynN);
-        if (C && was && this.tick < was.until && this.holds(was.pose, view, cam, planes, lodScale, casc)) { n = was.n; for (let k = 0; k < n; k++) { live[k] = was.live[k]!; cnt[(tmp[k] = was.tmp[k]!)]!++; } }
+        if (C && was && this.tick < was.until && this.holds(was.pose, view, cam, planes, lodScale, casc) && !(was.pose.soon && ((at0 + this.tick) & 7) === 0)) { n = was.n; for (let k = 0; k < n; k++) { live[k] = was.live[k]!; cnt[(tmp[k] = was.tmp[k]!)]!++; } }
         else if (C) { // what stands still
           const t = m.tight, inst = m.inst, dist = m.lodDist, mid = m.cy * 1.5, blends = m.blends && view !== 1, rise = Math.min(maxD * RISE, RISE_MAX);
-          for (let q = 0; q < C; q += 6) {
+          const wide = m.blocks; for (let g = 0; g < wide.length; g += 6) {
+           const gx = wide[g]!, gy = wide[g + 1]!, gz = wide[g + 2]!, G = wide[g + 3]!, hx = gx - cam.x, hz = gz - cam.z, gd = hx * hx + hz * hz; if (gd > (maxD + G) * (maxD + G)) continue;
+           if (c) { const ex = gx - c.x, ez = gz - c.z, rr = c.r + G + mid + SLACK; if (ex * ex + ez * ez > rr * rr) continue; }
+           else { const dy = gy - cam.y, far = SLACK + TURN * (Math.sqrt(gd + dy * dy) + G); let out = false; for (let p = 0; p < 20; p += 4) if (planes[p]! * gx + planes[p + 1]! * gy + planes[p + 2]! * gz + planes[p + 3]! < -G - far) { out = true; break; } if (out) continue; }
+           for (let q = wide[g + 4]!, qe = wide[g + 5]!; q < qe; q += 6) {
             const x = cells[q]!, y = cells[q + 1]!, z = cells[q + 2]!, R = cells[q + 3]!, dx = x - cam.x, dz = z - cam.z, cd2 = dx * dx + dz * dz; if (cd2 > (maxD + R) * (maxD + R)) continue; let whole = false;
             if (c) { const ex = x - c.x, ez = z - c.z, rr = c.r + R + mid + SLACK; if (ex * ex + ez * ez > rr * rr) continue; }
             else { let out = false; const dy = y - cam.y, far = SLACK + TURN * (Math.sqrt(cd2 + dy * dy) + R); whole = true; for (let p = 0; p < 20; p += 4) { const e = planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]!; if (e < -R - far) { out = true; break; } if (e < R) whole = false; } if (out) continue; }
@@ -319,8 +331,9 @@ export class Objects {
               const near = l < last && d > dist[l]! * (1 - BLEND) ? l : l > 0 && d < dist[l - 1]! * (1 + BLEND) ? l - 1 : -1; if (near < 0) { put(i, first + l, false); continue; } // (the nearer one of the two that share it)
               const share = (d / dist[near]! - 1 + BLEND) / (2 * BLEND), a = some(i, share, true), e = some(i, share, false); put(a, first + near, a !== i); put(e, first + near + 1, e !== i);
             }
+           }
           }
-          pose ??= { x: cam.x, y: cam.y, z: cam.z, lod: lodScale, planes: planes.slice(0, 20), casc: casc.map(({ x, z, r }) => ({ x, z, r })), asked: this.tick, ok: [true, true, true] };
+          pose ??= { x: cam.x, y: cam.y, z: cam.z, lod: lodScale, planes: planes.slice(0, 20), casc: casc.map(({ x, z, r }) => ({ x, z, r })), asked: this.tick, ok: [true, true, true], soon: false };
           const s = was && was.live.length >= n ? was : (m.seen[view] = { n: 0, live: new Uint32Array(n + (n >> 1)), tmp: new Uint8Array(n + (n >> 1)), until: 0, pose }); s.pose = pose; s.n = n; for (let k = 0; k < n; k++) { s.live[k] = live[k]!; s.tmp[k] = tmp[k]!; }
           s.until = this.tick + FRAMES + ((this.turn = (this.turn * 5 + 3) & 31)); // (not all in the same frame)
         }

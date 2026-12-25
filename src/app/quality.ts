@@ -12,6 +12,7 @@
  */
 import type { QualityId } from '../ui/api.ts';
 import { LEAN } from '../shared/device.ts';
+import { easy } from '../shared/easy.ts';
 
 /**
  * `base` × `scale`² pixels are worked out with all light in them, `out` pixels are rebuilt from them over time; `lod` above 1 switches to simpler models sooner.
@@ -24,6 +25,9 @@ const LADDER: Rung[] = [
   { base: 2.3e6, scale: 0.62, out: 4.4e6, lod: 1.05 }, { base: 2.3e6, scale: 0.7, out: 5.3e6, lod: 1 }, { base: 2.3e6, scale: 0.77, out: 5.3e6, lod: 1 }, { base: 2.3e6, scale: 0.88, out: 5.3e6, lod: 1 },
   { base: 2.3e6, scale: 1, out: 5.3e6, lod: 0.9 }, { base: 3.1e6, scale: 1, out: 8.3e6, lod: 0.8 },
 ];
+/** On a small graphics chip a pixel of `out` costs as much as one inside, and an even motion is worth more than fine edges: nearly every pixel is worked out, but there are fewer. */
+const SOFT: Rung[] = [{ base: 0.6e6, scale: 0.5, out: 0.6e6, lod: 2.2 }, { base: 0.8e6, scale: 0.56, out: 0.8e6, lod: 2 }, { base: 1e6, scale: 0.6, out: 1e6, lod: 1.8 }, { base: 1.3e6, scale: 0.6, out: 1.3e6, lod: 1.6 }, { base: 1.8e6, scale: 0.56, out: 2.1e6, lod: 1.4 }, ...LADDER.slice(5)];
+const rungs = (): Rung[] => (easy() ? SOFT : LADDER);
 /** From here on the canvas has every pixel of the screen; below, even filling them costs too much. */
 const NATIVE = 4, SCREEN = 8.4e6;
 interface Preset { min: number; max: number; start: number; /** Follow a fast screen all the way instead of settling for a steady 60. */ race?: boolean }
@@ -70,10 +74,10 @@ export class Quality {
   get rung(): number { return this.step; }
   /** The setting that the rung comes closest to. */ get level(): Exclude<QualityId, 'auto'> { return this.step > 7 ? 'ultra' : this.step > 5 ? 'balanced' : 'performance'; }
   get preset(): Preset { return PRESETS[this.id]; }
-  get scale(): number { return LADDER[this.step]!.scale; }
-  get lod(): number { return LADDER[this.step]!.lod; }
-  /** Pixels the inner resolution is a share of. */ get pixels(): number { return LADDER[this.step]!.base; }
-  /** Pixels the picture is rebuilt with. */ get output(): number { return LADDER[this.step]!.out; }
+  get scale(): number { return rungs()[this.step]!.scale; }
+  get lod(): number { return rungs()[this.step]!.lod; }
+  /** Pixels the inner resolution is a share of. */ get pixels(): number { return rungs()[this.step]!.base; }
+  /** Pixels the picture is rebuilt with. */ get output(): number { return rungs()[this.step]!.out; }
   /** Pixels of the canvas: those of the screen, unless every single one hurts. */ get canvas(): number { return this.step < NATIVE ? this.output : SCREEN; }
   /** The picture cannot get any cheaper; it is as good as this machine was thought to manage. */ get bottom(): boolean { return this.step <= this.preset.min || this.easy; } get fine(): boolean { return !this.easy && this.step >= Math.min(this.preset.max, Math.max(this.preset.start, this.first)) - 1; }
   /** Time a frame should take, ms. */ get goal(): number { return this.spared ? 2 * FLOOR : Math.max(FLOOR, this.period * this.divisor); }
@@ -87,7 +91,7 @@ export class Quality {
 
   /** What a rung costs in this window, in arbitrary units: a fixed part for all the triangles, the light per inner pixel, the rebuilding per output pixel. */
   cost(i: number): number {
-    const l = LADDER[i]!, w = this.window, out = Math.min(l.out, w), inner = Math.min(l.base, w) * l.scale ** 2; return 2 / Math.sqrt(l.lod) + (5 * inner + 0.6 * out + 0.12 * Math.min(w, i < NATIVE ? l.out : SCREEN)) / 1e6;
+    const l = rungs()[i]!, w = this.window, out = Math.min(l.out, w), inner = Math.min(l.base, w) * l.scale ** 2; return 2 / Math.sqrt(l.lod) + (5 * inner + 0.6 * out + 0.12 * Math.min(w, i < NATIVE ? l.out : SCREEN)) / 1e6;
   }
 
   /** Feed one frame. `gpu` = GPU time by its timers in ms (0 if unknown), `interval` = time since the last frame, `cpu` = script time. True when something changed. */
