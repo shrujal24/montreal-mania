@@ -29,7 +29,7 @@ import type { Target } from './gazetteer.ts';
 import css from './hud.css' with { type: 'text' };
 import { ICON } from './icons.ts';
 import { Opening } from './opening.ts';
-import { WORDMARK } from './wordmark.ts';
+import { WORDMARK_TALL } from './wordmark.ts';
 import { PadHands, type PadHooks } from './padhands.ts';
 import { Panel, type Page, type Press } from './panel.ts';
 import { fetchParks } from './parks.ts';
@@ -130,7 +130,7 @@ class Interface implements Hud {
   constructor(private readonly host: HTMLElement, places: readonly Place[], asked: Stand | null, map: HudMapData | Promise<HudMapData>, fov: () => number, beyond: readonly Place[], private atOnce: boolean) {
     const back = () => this.go('none'); this.controls = new Controls(back, places.some((p) => (p as Stand).deck));
     this.atlas = new Atlas(places, { start: () => this.enter(), go: (t) => this.travel(t), close: back, controls: () => this.go('help'), sky: () => this.go('panel', true, 'world'), tell: (t) => { this.atOnce = false; this.tell.textContent = t; }, cross: (area, place) => { if (this.joined) this.api.cross(area, place); else openArea(area, place?.id); } }, asked, fov, beyond);
-    this.opening = new Opening({ enter: () => { this.fOpening.set(false); this.atlas.begin(); if (!this.inside) this.atlas.root.focus({ preventScroll: true }); }, map: () => { this.fOpening.set(false); this.atlas.root.focus({ preventScroll: true }); }, controls: () => this.go('help'), fly: (on) => { if (this.joined) this.api.setMode(on ? 'tour' : 'walk'); }, word: svg(WORDMARK) }); this.fOpening = new Flag(host, 'has-opening');
+    this.opening = new Opening({ enter: () => { this.fOpening.set(false); this.atlas.begin(); if (!this.inside) this.atlas.root.focus({ preventScroll: true }); }, map: () => { this.fOpening.set(false); this.atlas.root.focus({ preventScroll: true }); }, controls: () => this.go('help'), fly: (on) => { if (this.joined) this.api.setMode(on ? 'tour' : 'walk'); }, word: svg(WORDMARK_TALL) }); this.fOpening = new Flag(host, 'has-opening');
     if (!asked && !atOnce) { const back = el('button', 'th-plain th-back', { type: 'button' }, svg(ICON.back), 'Start screen'); back.addEventListener('click', () => this.home()); this.atlas.root.append(back); }
     this.hintBox = el('div', 'th-hintbox', null, el('div', 'th-toast', null, this.hint.node, el('span', 'th-flykeys', null, ...[['E', 'up'], ['Q', 'down'], ['F', 'land']].map(([k, t]) => el('span', '', null, el('kbd', '', null, k), t))))); this.fFly = new Flag(this.hintBox, 'is-fly');
     const tool = (icon: string, t: string, k: string, to: Over) => { const b = el('button', '', { type: 'button', 'aria-keyshortcuts': k }, svg(icon), el('span', '', null, t), el('kbd', '', { 'aria-hidden': 'true' }, k)); b.addEventListener('click', (e) => { e.stopPropagation(); this.go(to); }); return b; };

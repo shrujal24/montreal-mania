@@ -20,5 +20,5 @@ Drawn at run time from `public/data/streets.json`, `buildings.json` and `parks.j
 
 ## Made for this project
 
-- Icons, dial, street blade, sun strip, map drawing, the paper view in the window of the start screen and the word TORONTO on it: original vector work in `src/ui/`. The letters of the word are outlines of Jost (see above). No logos and no third-party icon set.
+- Icons, dial, street blade, sun strip, map drawing, the paper view in the window of the start screen and the name of the game on it: original vector work in `src/ui/`. The letters of the name are outlines of Cinzel (see signs.md). No logos and no third-party icon set.
 - Sound: every sound is computed in `src/audio/bake.ts` and mixed with Web Audio. No recordings or samples are used or downloaded.

@@ -172,7 +172,7 @@
 .th-title { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); }
 .th-title .th-plain { margin-right: calc(var(--s3) * -1); }
 .th-title.for-map .th-plain { padding: 0 var(--s3); }
-.th-brand svg { height: calc(var(--u) * 2.35); width: auto; }
+.th-brand svg { height: calc(var(--u) * 1.62); width: auto; }
 /* what is asked here, in one line */
 .th-ask { margin-top: var(--s4); }
 .th .th-ask h2 { font: 700 calc(var(--u) * 1.5)/1.2 'TO Sign', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
@@ -313,7 +313,7 @@
   .th-body { padding: var(--s3) calc(var(--sr) + var(--s4)) calc(max(var(--sb), var(--s3)) + var(--s1)) calc(var(--sl) + var(--s4)); gap: var(--s3); border-radius: var(--r3) var(--r3) 0 0; }
   .is-finding .th-top { flex: 0 1 auto; max-height: 100%; }
   .is-finding .th-card { max-height: none; bottom: var(--kb, 0px); }
-  .th-brand svg { height: calc(var(--u) * 1.75); }
+  .th-brand svg { height: calc(var(--u) * 1.25); }
   .th-ask { margin-top: var(--s2); }
   .th .th-ask h2 { font-size: var(--t4); }
   .th-ask p { display: none; }
@@ -367,7 +367,7 @@
   .is-start .th-card { height: calc(100% - var(--s2) * 2); }
   .is-finding .th-card { max-height: calc(100% - var(--s2) * 2 - var(--kb, 0px)); }
   .is-touch .is-finding .th-title { display: none; }
-  .th-brand svg { height: calc(var(--u) * 1.5); }
+  .th-brand svg { height: calc(var(--u) * 1.15); }
   .th-now, .th-ask { display: none; }
   .th-find { margin-top: var(--s1); }
   .is-touch .th-find { height: 44px; }
@@ -554,7 +554,7 @@
 .th-none { position: absolute; inset: 0; pointer-events: auto; overflow: auto; background: var(--plate); user-select: text; -webkit-user-select: text; }
 .th-still { position: fixed; right: 0; top: 0; width: 46vw; height: 100%; object-fit: cover; }
 .th-none-body { width: min(calc(var(--u) * 42), 50vw); padding: calc(var(--u) * 4) 0 calc(var(--u) * 3) var(--s6); }
-.th-none .th-brand svg { height: calc(var(--u) * 4.6); }
+.th-none .th-brand svg { height: calc(var(--u) * 3); }
 .th-none h2 { font: 700 calc(var(--u) * 1.8)/1.2 'TO Sign', system-ui, sans-serif; letter-spacing: 0; text-transform: none; margin: calc(var(--u) * 2.4) 0 var(--s4); }
 .th-none p, .th-none li { font-size: calc(var(--u) * 1.1); line-height: 1.5; }
 .th-none ul { list-style: disc; margin: var(--s3) 0; padding-left: 1.2em; }
@@ -709,7 +709,7 @@
 .th-turn { position: absolute; inset: 0; z-index: 40; display: none; grid-template-rows: auto minmax(0, 1fr); padding: calc(var(--st) + var(--s5)) max(var(--s5), var(--sr)) calc(var(--sb) + var(--s5)) max(var(--s5), var(--sl)); background: var(--plate); pointer-events: auto; text-align: center; }
 .th-turn.is-open { display: grid; }
 :root:has(.th-turn.is-open) #view { visibility: hidden; } /* on the start page the city shows through a window in the card, above everything */
-.th-turn .th-brand svg { margin: 0 auto; height: calc(var(--u) * 2); }
+.th-turn .th-brand svg { margin: 0 auto; height: calc(var(--u) * 1.7); }
 .th-turn-how { align-self: center; display: grid; justify-items: center; gap: var(--s5); padding-bottom: calc(var(--u) * 4); }
 .th-turn h2 { font: 700 calc(var(--u) * 1.7)/1.2 'TO Sign', system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: inherit; text-wrap: balance; }
 .th-turn p { color: var(--soft); text-wrap: balance; }
@@ -740,7 +740,7 @@
 .th-opening::after { content: ''; position: absolute; inset: 0; background: #05080D; opacity: 0; pointer-events: none; transition: opacity .38s; }
 .th-opening.is-dark::after { opacity: 1; }
 .o-home { position: absolute; left: max(calc(var(--u) * 3.4), var(--sl)); top: 0; bottom: 0; width: min(calc(var(--u) * 27), 88%); display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.2); }
-.o-name svg { display: block; width: auto; height: calc(var(--u) * 4.4); max-width: 100%; }
+.o-name svg { display: block; width: auto; height: calc(var(--u) * 7.6); max-width: 100%; color: #F0D9A4; filter: drop-shadow(0 1px 8px rgba(0, 0, 0, .45)); }
 .o-name p { margin-top: var(--s3); font-size: var(--t4); text-shadow: 0 1px 10px rgba(0, 0, 0, .5); }
 .o-home nav { display: grid; gap: var(--s3); width: min(calc(var(--u) * 19), 100%); }
 .o-home button { display: flex; align-items: center; gap: var(--s4); min-height: max(46px, calc(var(--u) * 3)); padding: var(--s2) var(--s5); font-size: var(--t4); font-weight: 650; border-radius: var(--r2); background: rgba(9, 16, 28, .62); box-shadow: inset 0 0 0 1.5px rgba(246, 242, 231, .34); transition: background-color .15s, color .15s, transform .15s; }

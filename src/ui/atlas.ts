@@ -18,7 +18,7 @@ import { isPark, type Park } from './parks.ts';
 import { PlanView, type Covered } from './planview.ts';
 import { Sketch } from './sketch.ts';
 import { lastVisit } from './visit.ts';
-import { WORDMARK } from './wordmark.ts';
+import { NAME, WORDMARK } from './wordmark.ts';
 
 export interface AtlasActions { /** Into the city, from the start screen. */ start(): void; /** Elsewhere, during the walk. */ go(t: Target): void; close(): void; controls(): void; /** Time and weather. */ sky(): void; /** For whoever listens to the page. */ tell(text: string): void; /** To another part of the city; without a place its map asks where to begin. */ cross(area: string, place?: Place): void }
 /** Metres of the city from edge to edge when the map opens during the walk. */
@@ -45,7 +45,7 @@ export class Atlas {
     this.input = el('input', '', { type: 'text', role: 'combobox', 'aria-label': 'Search the map', 'aria-expanded': 'false', 'aria-controls': 'th-found', 'aria-autocomplete': 'list', placeholder: 'Street, corner or place', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
     const clear = press('th-clear', () => { this.input.value = ''; this.search(); this.input.focus(); }, { 'aria-label': 'Clear the search', tabindex: '-1' }, svg(ICON.close)); clear.addEventListener('pointerdown', (e) => e.preventDefault());
     this.head = el('header', 'th-top', null,
-      el('div', 'th-title for-start', null, el('h1', 'th-brand', { 'aria-label': 'Montréal' }, svg(WORDMARK)), press('th-plain k-controls', () => act.controls(), { 'aria-keyshortcuts': '?' }, svg(ICON.keys, 'k-keys'), svg(ICON.stick, 'k-touch'), 'Controls')),
+      el('div', 'th-title for-start', null, el('h1', 'th-brand', { 'aria-label': NAME }, svg(WORDMARK)), press('th-plain k-controls', () => act.controls(), { 'aria-keyshortcuts': '?' }, svg(ICON.keys, 'k-keys'), svg(ICON.stick, 'k-touch'), 'Controls')),
       el('div', 'th-title for-map', null, el('div', 'th-here', null, el('span', '', null, 'You are at'), el('strong', '', null, this.where.node)), press('th-plain k-keys', () => act.close(), { 'aria-keyshortcuts': 'M', title: 'Back to the street' }, 'Back', el('kbd', '', { 'aria-hidden': 'true' }, 'M'))),
       AREAS.length > 1 ? el('div', 'th-seg th-areas', { role: 'group', 'aria-label': 'Part of the city' }, ...AREAS.map((a) => press('', () => { if (a.id !== AREA.id) act.cross(a.id); }, { 'aria-pressed': String(a.id === AREA.id) }, a.name))) : null,
       el('div', 'th-ask for-start', null, el('h2', '', null, 'Where do you want to start?'), el('p', '', null, el('span', 'k-keys', null, 'Click'), el('span', 'k-touch', null, 'Tap'), ' the map, search, or pick a place below.')),

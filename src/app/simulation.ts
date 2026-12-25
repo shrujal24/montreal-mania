@@ -164,7 +164,7 @@ export class Simulation implements SimApi {
   capture(): void {
     // the WebGPU canvas is only readable in the same task as the frame that drew it
     this.engine.app.once('frameend', () => this.canvas.toBlob((b) => {
-      if (!b) return; const d = new Date(), z = (n: number) => String(n).padStart(2, '0'), name = `montreal-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
+      if (!b) return; const d = new Date(), z = (n: number) => String(n).padStart(2, '0'), name = `montreal-mania-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
       const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); };
       // on an iPhone a download ends up among the files; its share sheet can put a picture where the pictures are
       const files = [new File([b], name, { type: 'image/png' })]; if (this.touch.on && /apple/i.test(navigator.vendor) && navigator.canShare?.({ files })) navigator.share({ files }).catch((e: unknown) => { if ((e as DOMException).name !== 'AbortError') save(); }); else save();

@@ -2,13 +2,13 @@
 import { at } from '../shared/at.ts';
 import { DEVICE, LEAN } from '../shared/device.ts';
 import { el, svg } from './dom.ts';
-import { WORDMARK } from './wordmark.ts';
+import { NAME, WORDMARK } from './wordmark.ts';
 
 /** Who drew the map that this city was made from. */
 const CREDIT = 'The city is made from map data © OpenStreetMap contributors (ODbL) and open data of the City of Montréal (CC BY 4.0): the 3-D model of its buildings, streets, trees and addresses; bike stations: BIXI Montréal. Ground heights: HRDEM, Natural Resources Canada (Open Government Licence – Canada).';
 function instead(matter: string, ...body: Node[]): HTMLElement {
   const picture = el('img', 'th-still', { alt: 'The city from the river', src: at('/assets/places/montreal.avif') }); picture.addEventListener('error', () => picture.remove());
-  return el('section', 'th-none', { role: 'alert' }, picture, el('div', 'th-none-body', null, el('h1', 'th-brand', { 'aria-label': 'Montréal' }, svg(WORDMARK)), el('h2', '', null, matter), ...body, el('p', 'th-none-credit', null, CREDIT)));
+  return el('section', 'th-none', { role: 'alert' }, picture, el('div', 'th-none-body', null, el('h1', 'th-brand', { 'aria-label': NAME }, svg(WORDMARK)), el('h2', '', null, matter), ...body, el('p', 'th-none-credit', null, CREDIT)));
 }
 
 /** Which browsers can draw the city on this kind of device, in one sentence. (Where WebGPU is on without anybody's doing: github.com/gpuweb/gpuweb/wiki/Implementation-Status, December 2026) */

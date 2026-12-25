@@ -1,4 +1,4 @@
-# Montréal
+# Montréal Mania
 
 A living, walkable downtown Montréal in your browser. Real streets, real buildings, ray-traced light, and people with somewhere to be.
 

@@ -1,6 +1,6 @@
 @echo off
 rem Starts Montreal: builds it if needed, serves it to this computer only, and opens the browser. Close this window to stop.
-title Montreal
+title Montreal Mania
 cd /d "%~dp0"
 set "TEMP=%~dp0.cache\tmp"
 set "TMP=%~dp0.cache\tmp"
@@ -17,11 +17,11 @@ if not exist "dist\index.html" (
   "%BUN%" tools\build.ts || goto failed
 )
 if not defined NOBROWSER start "" /min cmd /c "ping -n 3 127.0.0.1 >nul & start http://localhost:%PORT%/"
-echo Montreal is running. Keep this window open while you play, close it to stop.
+echo Montreal Mania is running. Keep this window open while you play, close it to stop.
 "%BUN%" server.ts --prod
 goto failed
 :open
-echo Montreal is already running.
+echo Montreal Mania is already running.
 if not defined NOBROWSER start "" "http://localhost:%PORT%/"
 exit /b 0
 :failed

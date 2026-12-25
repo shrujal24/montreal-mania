@@ -1,13 +1,13 @@
 // Settings for Cloudflare (Workers with static assets, no program of its own). What to do: docs/guide.md, "Hosting".
 {
   // must be the name of the project in the dashboard, or its build stops
-  "name": "montreal-simulator",
+  "name": "montreal-mania",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
-  // the free address montreal-simulator.<your account>.workers.dev; no domain of our own
+  // the free address montreal-mania.<your account>.workers.dev; no domain of our own
   "workers_dev": true
 }
