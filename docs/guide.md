@@ -86,6 +86,9 @@ Both say so when something else keeps the machine busy, because their numbers me
 ## Switches in the address
 
 `?place=dundas&hour=21&weather=rain` opens a scene directly. Useful ones: `place` (cityhall, union, dundas, cntower, harbour, kingbay, flatiron, queenwest, skyline) or `x`, `z`, `yaw`, `pitch`, `y`; `hour` (0 to 24); `weather` (clear, fair, overcast, fog, drizzle, rain, storm, flurries, snow, blizzard); `season` (spring, summer, autumn, winter); `day` (of the year, 1 to 365: each has its own evening sky); `date` (2027-03-29: which weekday it is, and where the street is dug up); `works` (0: nowhere); `mood` (golden, hazy, burning, violet: the same evening sky every day); `clock` (simulated seconds per second); `mode` (walk, fly, tour); `quality` (auto, performance, balanced, ultra); `ui=0` hides the interface.
+- The build also works out the city, trees and vehicles beforehand and stores them as crates (`tools/lib/bake.ts`, opened by `src/workers/crate.ts`), about 52 MB before compression. If one is missing or the line is slow, the page builds that part itself as before. `bun tools/build.ts --unbaked` skips this for a quick local build.
+- On weak graphics chips the page switches to a light mode (`src/shared/easy.ts`). `bun tools/montreal/smooth.ts` measures loading, memory and frame times there, `--strong` on the fast chip.
+- Chrome on Windows picks the weaker chip of a laptop with two. Settings > System > Display > Graphics > Chrome > High performance changes that.
 
 ## Where things are
 

@@ -3,15 +3,16 @@
 struct Mark { p: vec2f, d: vec2f, len: f32, half_: f32, y: f32, kind: u32, on: f32, off_: f32, phase: f32, seed: f32 }
 var<storage, read> marks: array<Mark>;
 attribute aPos: vec2f;
+uniform markFirst: f32; // the first of the square of the city that is drawn
 varying vW: vec3f;
 varying vL: vec2f;
 varying @interpolate(flat, either) vI: u32;
 @vertex
 fn vertexMain(input: VertexInput) -> VertexOutput {
-  var o: VertexOutput; let m = marks[pcInstanceIndex]; let mid = m.p + m.d * m.len * 0.5; let dist = length(vec3f(mid.x, m.y, mid.y) - frame.camPos.xyz);
+  var o: VertexOutput; let own = pcInstanceIndex + u32(uniform.markFirst); let m = marks[own]; let mid = m.p + m.d * m.len * 0.5; let dist = length(vec3f(mid.x, m.y, mid.y) - frame.camPos.xyz);
   let e = clamp(dist * frame.camFwd.w * frame.res.w * 3.0, 0.0, 0.35); let n = vec2f(-m.d.y, m.d.x);
   let l = vec2f(mix(-e, m.len + e, input.aPos.x), (input.aPos.y * 2.0 - 1.0) * (m.half_ + e)); let q = m.p + m.d * l.x + n * l.y; let w = vec3f(q.x, m.y + f32(bitcast<i32>(m.kind) >> 16u) / 4096.0 * l.x, q.y); // upper half of kind: rise of a ramp
-  o.position = frame.viewProj * onLand(w); o.vW = w; o.vL = l; o.vI = pcInstanceIndex; return o;
+  o.position = frame.viewProj * onLand(w); o.vW = w; o.vL = l; o.vI = own; return o;
 }
 //FRAGMENT
 #include "frame"

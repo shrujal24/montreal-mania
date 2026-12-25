@@ -7,7 +7,7 @@
  * behind does no harm: its program is compiled when the scene is complete, as if the line were not there, and `?debug` names it.
  */
 import * as pc from 'playcanvas';
-import { everythingAhead, later } from '../render/ahead.ts';
+import { named, everythingAhead, later } from '../render/ahead.ts';
 import '../render/chunks.ts';
 import { kernelAhead, storage } from '../render/gpu.ts';
 import { rawMesh, wgslMaterial, type MatOpts } from '../render/material.ts';
@@ -56,6 +56,7 @@ import farPlace from '../render/wgsl/farplace.wgsl' with { type: 'text' };
 import gestures from '../render/wgsl/gestures.wgsl' with { type: 'text' };
 import skin from '../render/wgsl/skin.wgsl' with { type: 'text' };
 import { LEAN } from '../shared/device.ts';
+import { easy } from '../shared/easy.ts';
 
 type Corner = Parameters<typeof rawMesh>[2][number];
 interface Part extends Omit<MatOpts, 'attributes'> { name: string; src: string; corners: Record<string, Corner>; /** the layers it is in: the picture, both shadow maps, or the air, which is drawn after everything solid */ on?: readonly (0 | 1 | 2 | 3)[]; /** not in the first picture, most of the time */ late?: boolean; /** there is one of it, or every piece is a mesh of its own; everything else is drawn in many copies at a time */ once?: boolean; /** the material, if it is not made of `src` */ made?: pc.ShaderMaterial }
@@ -94,6 +95,8 @@ function standIns(device: pc.GraphicsDevice): (code: string, put: (name: string,
   };
 }
 
+/** What a small chip shows from the first picture on. Everything else appears within the first seconds, as soon as its program is there: compiling them all takes such a computer half a minute. */
+const CORE = /^(CityFacade|CityHorizon|Uber|UberCut|UberSome|UberCabin|Ground|TrimRelief|TrimBalconies|Crowd|Land|Marks|FarTrees)$/;
 /** Asks for all of them, one after the other, and for those of the renderer's own passes; they are compiled in the background. Call it when all chunks are registered and before anything is in the layers. */
 export async function castAhead(app: pc.AppBase, camera: pc.CameraComponent, r: Renderer, rooms: boolean): Promise<void> {
   const device = app.graphicsDevice, fill = standIns(device), /** What a name stood for before, such as the table of random numbers that all shaders share. */ lent = new Map<string, unknown>(), lend = (n: string): void => { if (!lent.has(n)) lent.set(n, device.scope.resolve(n).value); };
@@ -108,5 +111,5 @@ export async function castAhead(app: pc.AppBase, camera: pc.CameraComponent, r: 
     const pass = new LightPass(device), { vertexWGSL, fragmentWGSL } = waterLight(); fill(`${vertexWGSL}\n${fragmentWGSL}`, (n, v) => { lend(n); device.scope.resolve(n).setValue(v); });
     pass.init(new pc.RenderTarget({ name: 'stand-in', colorBuffer: new pc.Texture(device, { name: 'stand-in', width: 4, height: 4, format: pc.PIXELFORMAT_RGBA16F, mipmaps: false } as any), depth: false } as any)); pass.precompile();
   };
-  r.stage(); try { if (!LEAN) for (const n in KERNELS) kernelAhead(device, n, KERNELS[n]!); for (const p of parts(rooms)) { await breathe(); if (p.late) later(() => ask(p), 1, p.name); else ask(p); } if (lakeSeen(whereabouts())) sea(); else later(sea, 1, 'WaterLight'); } catch (err) { console.warn('programs are compiled when the city stands:', err); } finally { r.strike(); for (const [n, had] of lent) device.scope.resolve(n).setValue(had); }
+  r.stage(); try { if (!LEAN) for (const n in KERNELS) kernelAhead(device, n, KERNELS[n]!); for (const p of parts(rooms)) { await breathe(); if (p.late || (easy() && !CORE.test(p.name))) later(() => ask(p), 1, p.name); else named(p.name, () => ask(p)); } if (lakeSeen(whereabouts())) sea(); else later(sea, 1, 'WaterLight'); } catch (err) { console.warn('programs are compiled when the city stands:', err); } finally { r.strike(); for (const [n, had] of lent) device.scope.resolve(n).setValue(had); }
 }

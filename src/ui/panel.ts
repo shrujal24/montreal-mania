@@ -5,6 +5,8 @@
 import { Season, WEATHER_KINDS, type Mood, type SeasonId, type WeatherKind } from '../shared/env.ts';
 import type { HudState, MoveMode, QualityId, RtFeature, SimApi } from './api.ts';
 import { el, mark, svg, Txt } from './dom.ts';
+import { jukebox } from '../audio/jukebox.ts';
+import { FASTER, fastChip } from './waiting.ts';
 import { made } from './made.ts';
 import { degrees, WEATHER_LABEL } from './format.ts';
 import { ICON, MODE_ICON, WEATHER_ICON } from './icons.ts';
@@ -38,7 +40,7 @@ export class Panel {
   readonly root: HTMLElement; open = false; private side: Page = 'world';
   private readonly time: TimeBar; private readonly tabs: HTMLButtonElement[]; private readonly pages: HTMLElement[]; private readonly scroll: HTMLElement; private back: Element | null = null;
   private readonly rates: HTMLButtonElement[]; private readonly weather = new Map<WeatherKind, HTMLButtonElement>(); private readonly auto: HTMLButtonElement; private readonly seasons: HTMLButtonElement[]; private readonly evenings: HTMLButtonElement[]; private readonly modes: HTMLButtonElement[]; private readonly quality: HTMLButtonElement[]; private readonly rays: HTMLButtonElement[];
-  private readonly mini: HTMLButtonElement; private readonly count: HTMLButtonElement; private readonly whole: HTMLButtonElement; private readonly sound: HTMLButtonElement; private readonly volume: HTMLInputElement;
+  private readonly mini: HTMLButtonElement; private readonly count: HTMLButtonElement; private readonly whole: HTMLButtonElement; private readonly sound: HTMLButtonElement; private readonly music: HTMLButtonElement; private readonly volume: HTMLInputElement;
   /** How many people and vehicles are out. */ private readonly many: HTMLButtonElement; private readonly crowd: HTMLInputElement[]; private readonly much = MANY.map(() => new Txt(''));
   private readonly sky = new Txt(''); private readonly fps = new Txt('–'); private readonly loud = new Txt(''); private readonly level = new Txt(''); private due = 0; private stale = true; private vol = -1;
 
@@ -58,14 +60,14 @@ export class Panel {
 
     // settings, and nothing but settings
     this.count = toggle('Show FPS', (on) => act.fps(on)); this.quality = QUALITY.map(([q, t, long]) => pick(t, () => api.setQuality(q), long)); this.rays = RAYS.map(([r, t, note]) => toggle(t, (on) => api.setRt(r, on), note));
-    this.sound = toggle('Sound', () => api.toggleMute()); this.mini = toggle('Mini map', (on) => act.mini(on)); this.mini.classList.add('k-keys'); /* fingers have the compass */ this.whole = toggle('Full screen', (on) => full.set(on)); this.whole.hidden = !full.can;
+    this.sound = toggle('Sound', () => api.toggleMute()); this.music = toggle('Music', (on) => { jukebox.set(on); this.stale = true; }); this.mini = toggle('Mini map', (on) => act.mini(on)); this.mini.classList.add('k-keys'); /* fingers have the compass */ this.whole = toggle('Full screen', (on) => full.set(on)); this.whole.hidden = !full.can;
     this.volume = el('input', '', { type: 'range', min: 0, max: 100, step: 1, 'aria-label': 'Volume' }); this.volume.addEventListener('input', () => { api.setVolume(this.volume.valueAsNumber / 100); if (api.state.muted) api.toggleMute(); });
     this.many = toggle('Automatic', (on) => api.setCrowdAuto(on), 'As many as run smoothly on this device'); const most = Math.round(api.state.crowd.most * 100);
     this.crowd = MANY.map(([k, t]) => { const c = el('input', '', { type: 'range', min: 0, max: most, step: 10, 'aria-label': t }); c.addEventListener('input', () => api.setCrowd(k, c.valueAsNumber / 100)); return c; });
     const settings = el('div', 'th-page', null,
-      group('Graphics', el('div', 'th-rate', null, el('p', '', null, el('b', '', null, this.fps.node), ' FPS'), this.count), field('Quality', seg('Quality', this.quality), this.level.node), ...this.rays),
+      group('Graphics', el('div', 'th-rate', null, el('p', '', null, el('b', '', null, this.fps.node), ' FPS'), this.count), field('Quality', seg('Quality', this.quality), this.level.node), ...(fastChip() ? [el('p', 'th-note', null, FASTER)] : []), ...this.rays),
       group('People and vehicles', this.many, ...MANY.map(([, t], i) => el('label', 'th-volume th-many', null, el('span', '', null, t), this.crowd[i]!, el('output', '', null, this.much[i]!.node)))),
-      group('Sound', this.sound, el('label', 'th-volume', null, el('span', '', null, 'Volume'), this.volume, el('output', '', null, this.loud.node))), group('Display', this.mini, this.whole));
+      group('Sound', this.sound, this.music, el('label', 'th-volume', null, el('span', '', null, 'Volume'), this.volume, el('output', '', null, this.loud.node))), group('Display', this.mini, this.whole));
     const pad = padSwitches(api); pad.classList.add('th-group'); settings.append(pad); // only seen once there is a controller
 
     this.pages = [world, settings]; this.tabs = PAGES.map(([p, t]) => pick(t, () => this.turn(p))); this.scroll = el('div', 'th-pages', null, ...this.pages, made());
@@ -101,7 +103,7 @@ export class Panel {
     SEASONS.forEach(([k], i) => mark(this.seasons[i]!, 'aria-pressed', k === s.env.season)); // snow in July moves the city to winter, so always read it back
     EVENINGS.forEach(([k], i) => mark(this.evenings[i]!, 'aria-pressed', k === (s.env.mood ?? 'auto')));
     QUALITY.forEach(([q], i) => mark(this.quality[i]!, 'aria-pressed', q === s.quality)); this.level.set(s.quality === 'auto' ? `Auto: ${QUALITY.find(([q]) => q === s.level)?.[1] ?? ''}` : ''); RAYS.forEach(([r], i) => mark(this.rays[i]!, 'aria-checked', s.rt[r]));
-    mark(this.sound, 'aria-checked', !s.muted); this.volume.parentElement!.classList.toggle('is-mute', s.muted); mark(this.whole, 'aria-checked', full.on);
+    mark(this.sound, 'aria-checked', !s.muted); mark(this.music, 'aria-checked', jukebox.on); this.volume.parentElement!.classList.toggle('is-mute', s.muted); mark(this.whole, 'aria-checked', full.on);
     mark(this.many, 'aria-checked', s.crowd.auto); MANY.forEach(([k], i) => { const q = Math.round(s.crowd[k] * 100), c = this.crowd[i]!; this.much[i]!.set(`${q}%`); if (c.valueAsNumber !== q) c.value = String(q); c.style.setProperty('--v', `${(q / Number(c.max)) * 100}%`); c.parentElement!.classList.toggle('is-mute', s.crowd.auto); });
     const v = Math.round(s.volume * 100); if (v !== this.vol) { this.vol = v; this.loud.set(`${v}%`); if (this.volume.valueAsNumber !== v) this.volume.value = String(v); this.volume.style.setProperty('--v', `${v}%`); }
   }

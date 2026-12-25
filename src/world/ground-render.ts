@@ -14,6 +14,18 @@ function partOf(device: pc.GraphicsDevice, whole: pc.Mesh, t: Tile): pc.Mesh {
   m.aabb = new pc.BoundingBox(new pc.Vec3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new pc.Vec3((b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2)); return m;
 }
 
+/** Sorts the painted marks into squares of the city, so that only those in sight are drawn; within a square they keep their order. */
+function patches(marks: ArrayBuffer, n: number): { bytes: Uint8Array; parts: { first: number; count: number; min: number[]; max: number[] }[] } {
+  const SIDE = 160, WORDS = 12, f = new Float32Array(marks), u = new Uint32Array(marks), out = new Uint32Array(n * WORDS), by = new Map<number, number[]>(), parts: { first: number; count: number; min: number[]; max: number[] }[] = [];
+  for (let i = 0; i < n; i++) { const o = i * WORDS, k = Math.floor(f[o]! / SIDE) * 4096 + Math.floor(f[o + 1]! / SIDE), l = by.get(k); if (l) l.push(i); else by.set(k, [i]); } let at = 0;
+  for (const l of by.values()) {
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity], first = at, see = (x: number, y: number, z: number, r: number): void => { [x, y, z].forEach((v, a) => { min[a] = Math.min(min[a]!, v - r); max[a] = Math.max(max[a]!, v + r); }); };
+    for (const i of l) { const o = i * WORDS, x = f[o]!, z = f[o + 1]!, len = f[o + 4]!, y = f[o + 6]!, r = f[o + 5]! + 0.4; see(x, y, z, r); see(x + f[o + 2]! * len, y + ((u[o + 7]! | 0) >> 16) / 4096 * len, z + f[o + 3]! * len, r); out.set(u.subarray(o, o + WORDS), at++ * WORDS); }
+    parts.push({ first, count: l.length, min, max });
+  }
+  return { bytes: new Uint8Array(out.buffer), parts };
+}
+
 export function addGround(device: pc.GraphicsDevice, r: Renderer, g: GroundMesh, w: WorldBuffers, edgeData: Uint16Array): pc.MeshInstance[] {
   const edges = filled(device, 'edges', EDGE_W, EDGE_H, pc.PIXELFORMAT_RG16F, edgeData); spent(edgeData);
   const buffers = { segs: storage(device, new Uint8Array(g.segs)), segCells: storage(device, g.segCells), segIdx: storage(device, g.segIdx) };
@@ -25,11 +37,12 @@ export function addGround(device: pc.GraphicsDevice, r: Renderer, g: GroundMesh,
 
   const paint = wgslMaterial('Marks', marksSrc, { attributes: { aPos: pc.SEMANTIC_POSITION }, cull: pc.CULLFACE_NONE });
   for (const k in bind) paint.setParameter(k, bind[k]);
-  paint.setParameter('marks', storage(device, new Uint8Array(g.marks)));
+  const marks = patches(g.marks, g.markCount); paint.setParameter('marks', storage(device, marks.bytes));
   const quad = rawMesh(device, new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), [{ semantic: pc.SEMANTIC_POSITION, components: 2 }], 4, new Uint16Array([0, 1, 2, 0, 2, 3]), [-big, -1, -big], [big, 1, big]);
-  const b = new pc.MeshInstance(quad, paint, new pc.GraphNode()); b.cull = false;
-  b.setInstancing(true as any); (b as any).instancingCount = g.markCount;
-  const list = g.markCount ? [...tiles, b] : tiles;
+  const list = [...tiles, ...marks.parts.map(({ first, count, min: [x0, y0, z0], max: [x1, y1, z1] }) => {
+    const m = new pc.Mesh(device); m.vertexBuffer = quad.vertexBuffer; m.indexBuffer[0] = quad.indexBuffer[0]!; m.primitive[0] = quad.primitive[0]!; m.aabb = new pc.BoundingBox(new pc.Vec3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new pc.Vec3((x1 - x0) / 2 + 1, (y1 - y0) / 2 + 1, (z1 - z0) / 2 + 1));
+    const b = new pc.MeshInstance(m, paint, new pc.GraphNode()); b.setCustomAabb(m.aabb); b.setInstancing(true as any, true); (b as any).instancingCount = count; b.setParameter('markFirst', first); b.cull = true; return b;
+  })];
   r.gLayer.addMeshInstances(list, true);
   return list;
 }

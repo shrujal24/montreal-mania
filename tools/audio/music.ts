@@ -232,6 +232,7 @@ export function jazz(): Take {
   return finish(mix(n, [drums, 1.7], [low, 0.45], [wide(keys, 1.8), 1.1], [bars, 0.75], [wide(hall, 1.6), 0.5]), { low: -3, head: 11, limit: 5 });
 }
 
+/** For score.ts. */ export { clap, crash, cutHigh, cutLow, duck, hat, kick, openHat, piano, repeats, rhodes, ride, rim, saws, shaker, snare, steps, string, vibes };
 if (import.meta.main) { // bun tools/audio/music.ts <folder> [name…]: the pieces as .wav, and what the meters say; with TELL=1 also how loud every part is and what the master had to correct
   const { crest, octaves, stereo, truePeak } = await import('./measure.ts'), { wav } = await import('./listen.ts'), all = { house, deep, disco, rock, hiphop, jazz }, [out = '.', ...only] = process.argv.slice(2);
   for (const [name, f] of Object.entries(all)) { if (only.length && !only.includes(name)) continue; const t0 = performance.now(), x = f(), l = loudness(x, RATE), w = stereo(x), seam = Math.max(...x.map((c) => Math.abs(c[0]! - c.at(-1)!))), jump = Math.max(...x.map((c) => { let m = 0; for (let i = 1; i < c.length; i++) m = Math.max(m, Math.abs(c[i]! - c[i - 1]!)); return m; })); await wav(`${out}/${name}.wav`, x, RATE); console.log(`${name.padEnd(7)} ${(x[0]!.length / RATE).toFixed(3)} s, ${l.integrated.toFixed(1)} LUFS, range ${l.range.toFixed(1)}, peak ${truePeak(x).toFixed(1)}, crest ${crest(x).toFixed(1)}, width ${w.width.toFixed(2)}, seam ${seam.toFixed(3)} of ${jump.toFixed(3)}, octaves ${octaves(x, RATE).map((v) => v.toFixed(0)).join(' ')}  (${((performance.now() - t0) / 1000).toFixed(1)} s)`); }

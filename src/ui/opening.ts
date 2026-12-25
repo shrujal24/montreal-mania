@@ -9,6 +9,7 @@ import { AREA } from './areas.ts';
 import type { HudState } from './api.ts';
 import { el, Flag, reducedMotion, svg } from './dom.ts';
 import { ICON, MODE_ICON } from './icons.ts';
+import { jukebox } from '../audio/jukebox.ts';
 import { Waiting } from './waiting.ts';
 import { STUDIO } from './wordmark.ts';
 
@@ -27,8 +28,9 @@ export class Opening {
     this.list = [press('o-go', ICON.arrow, 'Enter the city', () => this.enter()), press('', ICON.map, 'Choose a place', () => this.map()), press('', MODE_ICON.drive, 'Controls', () => this.act.controls())];
     const pics = el('div', `o-pics${reducedMotion() ? ' is-still' : ''}`, { 'aria-hidden': 'true' }, el('img', '', { alt: '', draggable: 'false', decoding: 'async', src: at(`/assets/loading/poster-${innerHeight > innerWidth ? 'tall' : 'wide'}.avif`) }));
     const name = el('div', 'o-name', null, act.word, el('p', '', null, 'A living city. Walk it, drive it, fly over it.'));
+    const tune = press('w-back o-tune', ICON.music, '', () => { jukebox.set(!jukebox.on); say(); }), say = (): void => { tune.lastElementChild!.textContent = jukebox.on ? 'Music on' : 'Music off'; tune.setAttribute('aria-pressed', String(jukebox.on)); }; say();
     this.home = el('div', 'o-home', null, name, el('nav', '', { 'aria-label': 'Start' }, ...this.list)); this.wait = new Waiting(() => this.stay());
-    this.root = el('section', 'th-opening', { 'aria-label': `${AREA.name}, start`, tabindex: -1 }, pics, el('div', 'o-shade', { 'aria-hidden': 'true' }), this.home, this.wait.root, el('div', 'o-title', null, el('p', '', null, el('b', '', { role: 'img', 'aria-label': 'SJ Studios' }, svg(STUDIO)), el('span', '', null, 'presents'))));
+    this.root = el('section', 'th-opening', { 'aria-label': `${AREA.name}, start`, tabindex: -1 }, pics, el('div', 'o-shade', { 'aria-hidden': 'true' }), this.home, this.wait.root, tune, el('div', 'o-title', null, el('p', '', null, el('b', '', { role: 'img', 'aria-label': 'SJ Studios' }, svg(STUDIO)), el('span', '', null, 'presents'))));
     this.fOpen = new Flag(this.root, 'is-open'); this.fTitle = new Flag(this.root, 'has-title'); this.fLive = new Flag(this.root, 'is-live'); this.fDark = new Flag(this.root, 'is-dark'); this.root.inert = true;
     this.root.addEventListener('click', () => { if (this.title) this.untitle(); });
   }

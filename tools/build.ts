@@ -4,7 +4,7 @@
  * Everything but the page itself and what is found by name from outside goes to dist/f/ under a name with a mark made of its content. The host
  * tells browsers to keep those files for good, so a second visit asks for the page and nothing else, and whatever has changed comes under a new name.
  */
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gzipSync } from 'node:zlib';
@@ -15,6 +15,7 @@ import { atOnce } from '../src/shared/breathe.ts';
 import { belongs, BUNDLES, nameOf, tie } from '../src/shared/bundle.ts';
 import { openColumns, packColumns } from '../src/shared/columns.ts';
 import { EARLY, FIRST, PLAN, SOONER } from '../src/app/first.ts';
+import { bake } from './lib/bake.ts';
 import { bundle } from './lib/bundle.ts';
 import { ROOMS, roomsOf, smallCopy, SQUARES, squaresOf, TWICE } from './lib/small.ts';
 
@@ -49,10 +50,22 @@ for (const b of BUNDLES) {
 /** Words that only the list of all landmarks contains. */ const LANDMARK = 'cupping a white council chamber like an eye';
 const code = async (name: string, entry: string): Promise<string> => { const r = await bundle(join(ROOT, entry), { minify: true, files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1))) }); if (!r.ok) { console.error(r.error); process.exit(1); } if (name === 'main.js' && r.code.includes(LANDMARK)) { console.error('main.js contains the landmarks: the page must not import models/landmarks/index.ts (see Plan in src/workers/site.ts)'); process.exit(1); } files[name] = mark(r.code); const to = marked(name, files[name]!); await Bun.write(join(OUT, to), r.code); return to; };
 for (const f of readdirSync(join(ROOT, 'src/workers')).filter((f) => f.endsWith('.ts')).sort()) await code(`workers/${f.replace(/\.ts$/, '.js')}`, `src/workers/${f}`);
-const main = await code('main.js', 'src/main.ts');
+let main = await code('main.js', 'src/main.ts');
+const page = readFileSync(join(ROOT, 'index.html'), 'utf8'), start = /const q = location\.search;\s*import\('\.\/main\.js' \+ q\);/;
+if (!start.test(page)) { console.error('index.html does not start main.js the way tools/build.ts expects'); process.exit(1); }
+// What always comes out the same is built here, once, and not by every visitor (src/app/baked.ts). It is kept in .cache/baked for as long as nothing changes that it is made of.
+if (!process.argv.includes('--unbaked')) {
+  const made = mark(JSON.stringify(Object.entries(files).filter(([f]) => /^(workers|data|assets\/cars)\//.test(f)).sort()) + ['src/app/jobs.ts', 'src/app/world.ts', 'src/shared/crate.ts'].map((f) => readFileSync(join(ROOT, f), 'utf8')).join()), kept = join(ROOT, '.cache/baked', made);
+  if (!existsSync(join(kept, 'done'))) {
+    console.log('baking the city, about a minute'); await Bun.write(join(OUT, 'index.html'), page.replace(start, `import('./${main}');`)); const all = await bake(OUT);
+    rmSync(join(ROOT, '.cache/baked'), { recursive: true, force: true }); for (const [n, b] of Object.entries(all)) await Bun.write(join(kept, `${n}.bin`), b); await Bun.write(join(kept, 'done'), '');
+  }
+  for (const f of readdirSync(kept).filter((f) => f.endsWith('.bin')).sort()) { const b = readFileSync(join(kept, f)), name = `baked/${f}`; if (b.length > 25e6) console.warn(`${name} is larger than Cloudflare takes: ${(b.length / 1e6).toFixed(1)} MB`); files[name] = mark(b); await Bun.write(join(OUT, marked(name, files[name]!)), b); }
+  rmSync(join(OUT, main)); main = await code('main.js', 'src/main.ts');
+}
 
 // the page: the finished script instead of the one that is made on every load, and what it will ask for first
-const found = (path: string): string | null => { const f = path.slice(1), small = `packed/${f.replace(/json$/, 'bin')}`, name = files[small] ? small : f; return files[name] ? marked(name, files[name]!) : null; }, soon = EARLY.map(found).filter((f) => f !== null), ahead = [FIRST.slice(0, PLAN), FIRST.slice(PLAN, SOONER), FIRST.slice(SOONER)].map((l) => l.map(([p, more = '']) => { const f = found(p); return f && `./${f}${more}`; }).filter((f) => f !== null));
+const found = (path: string): string | null => { const f = path.slice(1), small = `packed/${f.replace(/json$/, 'bin')}`, name = files[small] ? small : f; return files[name] ? marked(name, files[name]!) : null; }, soon = EARLY.map(found).filter((f) => f !== null), rest = Object.keys(files).some((f) => f.startsWith('baked/')) ? [['/workers/crate.js'] as const, ...FIRST.slice(SOONER).filter(([p]) => p !== '/workers/site.js')] : FIRST.slice(SOONER), ahead = [FIRST.slice(0, PLAN), FIRST.slice(PLAN, SOONER), rest].map((l) => l.map(([p, more = '']) => { const f = found(p); return f && `./${f}${more}`; }).filter((f) => f !== null));
 /**
  * main.js itself can get lost or hang, and then nothing of ours is there to ask again (src/shared/ask.ts does that for every other file). So after twenty seconds, or at once when the browser gives up, the page fetches it
  * by itself, over another connection, and begins anew as soon as it lies in the browser's cache: three times at most, then it says so.
@@ -65,8 +78,7 @@ wait(20);`;
 /** As soon as main.js is here, and while it is being read: the line would be idle. Phones only ask for the plan; and only for the sheet that is baked into the names. */
 const beyond = BEYOND.map((p) => p.id).join('|'), lost = [...PLACES, ...BEYOND].filter((p) => (p.sheet ?? SHEETS.downtown.id) !== (sheetWith(p.id) ?? SHEET).id); if (lost.length) { console.error(`src/shared/sheets.ts does not name ${lost.map((p) => p.id).join(', ')} among the places of their sheet`); process.exit(1); }
 const next = `<script>${guard}const ahead=()=>{come();const q=location.search,[plan,small,map]=${JSON.stringify(ahead)};if(!/[?&](sheet=|place=(${beyond})(&|$))/.test(q)){const get=(l)=>Promise.all(l.map((f)=>fetch(f).then((r)=>r.blob()).catch(()=>{})));if(matchMedia('(pointer: coarse)').matches||/[?&]device=/.test(q))get(plan);else get([...plan,...small]).then(()=>get(map))}}</script>`;
-const early = soon.map((f) => `<link rel="preload" as="fetch" crossorigin href="./${f}">`), page = readFileSync(join(ROOT, 'index.html'), 'utf8'), start = /const q = location\.search;\s*import\('\.\/main\.js' \+ q\);/;
-if (!start.test(page)) { console.error('index.html does not start main.js the way tools/build.ts expects'); process.exit(1); }
+const early = soon.map((f) => `<link rel="preload" as="fetch" crossorigin href="./${f}">`);
 await Bun.write(join(OUT, 'index.html'), page.replace(start, `import('./${main}').then(come,lost);`).replace('</head>', `${next}\n<link rel="modulepreload" href="./${main}" onload="ahead()">\n${early.join('\n')}\n</head>`));
 // what Cloudflare reads beside wrangler.jsonc. The Link lines let it ask browsers for these files before the page itself has arrived (Early Hints)
 await Bun.write(join(OUT, '404.html'), '<!doctype html><meta charset="utf-8"><title>Montréal Mania</title><p>Not here. <a href="/">To the city</a></p>'); // without it Cloudflare Pages answers with the start page for a file that is missing

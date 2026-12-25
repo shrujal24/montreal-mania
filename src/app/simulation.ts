@@ -1,4 +1,5 @@
 /** The running application: owns the loop and implements everything the HUD can ask for. */
+import { easy } from '../shared/easy.ts';
 import type { Mood, SeasonId, WeatherKind } from '../shared/env.ts';
 import type { HoldKey, HudState, MoveMode, Place, QualityId, RtFeature, SimApi, Stand } from '../ui/api.ts';
 import type { Engine } from './engine.ts';
@@ -11,6 +12,7 @@ import { Quality, guess } from './quality.ts';
 import { Tour } from './tour.ts';
 import { fetchCity, World } from './world.ts';
 import { createSoundscape, type SoundLike } from './sound.ts';
+import { jukebox } from '../audio/jukebox.ts';
 import { sceneAhead } from '../render/ahead.ts';
 import { standAt } from '../render/late.ts';
 import type { Visitor } from '../sim/metro-trains.ts';
@@ -49,7 +51,7 @@ export class Simulation implements SimApi {
     document.addEventListener('pointerlockchange', () => { this.state.locked = document.pointerLockElement === canvas; if (this.state.locked) { ever = true; drag(false); } });
     document.addEventListener('pointerlockerror', () => { if (!ever) drag(true); }); // right after Esc a browser only wants a pause; but if it never worked, it never will
     try { const v = Number(localStorage.getItem('to.volume')); if (v > 0 && v <= 1) this.state.volume = v; const q = localStorage.getItem('to.quality') as QualityId | null; if (q && ['auto', 'performance', 'balanced', 'ultra'].includes(q)) { this.state.quality = q; this.quality.set(q); } } catch { /* private window */ }
-    const many = /^(auto|own)@([\d.]+),([\d.]+)$/.exec(this.recall('to.crowd') ?? ''); if (many?.[1] === 'auto') this.crowding.begin(Number(many[2])); else if (many) { this.crowding.set('people', Number(many[2])); this.crowding.set('vehicles', Number(many[3])); } this.crowded();
+    if (easy()) this.crowding.begin(0.7); const many = /^(auto|own)@([\d.]+),([\d.]+)$/.exec(this.recall('to.crowd') ?? ''); if (many?.[1] === 'auto') this.crowding.begin(Number(many[2])); else if (many) { this.crowding.set('people', Number(many[2])); this.crowding.set('vehicles', Number(many[3])); } this.crowded();
     // where the ladder of picture settings begins: what held last time in a window of this size, or a guess by the graphics chip
     // (a much lower one may only mean that the machine was busy that day: then it is measured anew behind the loading screen)
     const rung = /^(\d+)@(\d+)$/.exec(this.recall('to.level') ?? ''), here = this.windowPixels(), hope = Math.min(this.touch.on ? POCKET : 4, guess(engine.chip.vendor, engine.chip.kind, this.touch.on)); this.known = !!rung && Math.abs(Math.log(Number(rung[2]) / here)) < 0.25 && Number(rung[1]) >= hope - 2;
@@ -76,7 +78,7 @@ export class Simulation implements SimApi {
     app.autoRender = false; const first = new Promise<void>((done) => { app.once('frameend', () => done()); }); app.start(); await first; await Promise.all([sceneAhead(app, this.engine.camera.camera!, (f) => { this.state.loading = 0.93 + 0.06 * f; }), this.engine.compiled()]);
     app.autoRender = true; await new Promise<void>((done) => { app.once('frameend', () => done()); }); waiting = false; this.frames = 0;
     // give clouds and exposure a moment to settle before anybody sees them, and on a first visit the picture settings too
-    await new Promise<void>((done) => { const wait = () => (this.frames > (this.known || this.fixedScale ? 11 : 36) && !this.world.metro?.busy ? done() : requestAnimationFrame(wait)); wait(); });
+    await new Promise<void>((done) => { const wait = () => (this.frames > (this.known || this.fixedScale || easy() ? 11 : 36) && !this.world.metro?.busy ? done() : requestAnimationFrame(wait)); wait(); });
     await this.steady();
     if (this.world.sim) this.world.sim.onChange = () => this.world.renderer.cut(0.5);
     this.world.late.reveal(); this.state.loading = 1; this.state.ready = true; this.changed(); void this.world.openStairs();
@@ -84,7 +86,7 @@ export class Simulation implements SimApi {
 
   /** Whoever enters must be able to walk at once. The graphics chip is still busy after the page itself is done, with programs and pictures, and then a picture takes a second: so this waits until some have come one after the other as they should, though never long. */
   private async steady(): Promise<void> {
-    await (this.engine.device as unknown as { wgpu: GPUDevice }).wgpu.queue.onSubmittedWorkDone(); const end = performance.now() + 4000;
+    await (this.engine.device as unknown as { wgpu: GPUDevice }).wgpu.queue.onSubmittedWorkDone(); const end = performance.now() + (easy() ? 900 : 4000);
     await new Promise<void>((done) => { let last = performance.now(), best = Infinity, even = 0; const next = () => { const t = performance.now(), took = t - last; last = t; best = Math.min(best, took); even = took < Math.max(50, best * 2) ? even + 1 : 0; if (even > 9 || t > end) done(); else requestAnimationFrame(next); }; requestAnimationFrame(next); });
   }
 
@@ -109,6 +111,7 @@ export class Simulation implements SimApi {
     this.where.update(c.x, c.z, dt); s.street = this.where.street; s.nearby = this.where.nearby; if (w.collider.sky && (D.on || p.mode === 'walk')) { const y = D.own?.y ?? p.feet; if (w.collider.sky.up(p.x, p.z, y) && Math.abs(y) > 1.5) [s.street, s.nearby] = [shortName(w.collider.sky.name(p.x, p.z, y)) || 'Gardiner ramp', '']; } const deep = w.metro?.text(); if (deep) [s.street, s.nearby] = deep; s.prompt = w.lift.prompt || tower?.prompt || (way ? `${way.joint.on}: ${this.touch.on ? 'touch the button' : 'press E'}` : '') || (p.mode === 'walk' ? D.prompt : ''); s.drive = D.on ? D.dash : null; if (w.interior && D.on) { w.interior.night = env.night; w.interior.street = s.street; } if (w.lift.name) [s.street, s.nearby] = ['', w.lift.name]; if (tower?.name) { s.nearby = tower.name; if (tower.zone === 'top') s.street = ''; }
     this.fps += (1000 / Math.max(1, interval) - this.fps) * 0.05; s.fps = this.fps; s.gpuMs = this.quality.gpuMs; s.level = this.quality.level; [s.renderW, s.renderH] = w.renderer.renderSize; const k = w.counts(); s.counts.people = k.people; s.counts.vehicles = k.vehicles; s.counts.triangles = k.triangles; s.counts.drawCalls = k.draws;
     this.sound?.update(dt, w, { x: c.x, y: c.y, z: c.z, yaw, speed: D.on ? (D.dash.bike ? D.dash.kmh / 3.6 : 0) : p.speed, dist: p.dist, mode: p.mode, running: p.running, airborne: p.airborne, footing: p.footing, drive: D.on || D.knocks.length ? D.dash : null }, env, s.photo); if (D.knocks.length > 6) D.knocks.length = 0; // (without sound nobody takes them away)
+    if (this.walked) { jukebox.play(D.on ? 'cruise' : p.mode === 'walk' ? 'stroll' : 'theme'); jukebox.yield(this.sound?.party ?? 0); }
     this.hud?.frame(); this.frames++; const ms = performance.now() - t0; this.cpu += (ms - this.cpu) * 0.05; s.cpuMs = this.cpu;
   }
 
@@ -122,7 +125,9 @@ export class Simulation implements SimApi {
   // --- things the HUD can ask for -----------------------------------------------------------------------------------
   private changed(): void { for (const f of this.listeners) f(); }
   on(_: 'change', cb: () => void): void { this.listeners.push(cb); }
+  /** Somebody is in the city, and the music goes by what they do there. */ private walked = false;
   enter(): void {
+    if (!this.walked && this.state.ready) { this.walked = true; jukebox.cue('arrive'); jukebox.outside(); }
     void this.sound?.resume(); this.canvas.focus();
     if (this.player?.mode !== 'tour' && !this.touch.on && !this.pad.on && !this.state.drag && matchMedia('(any-pointer: fine)').matches) { if (!this.canvas.requestPointerLock) { this.state.drag = true; if (this.player) this.player.drag = true; return; } void Promise.resolve(this.canvas.requestPointerLock()).catch(() => { /* the browser wants a pause after Esc; the next click works */ }); }
   }
@@ -147,8 +152,8 @@ export class Simulation implements SimApi {
   hold(key: HoldKey, on: boolean): void { this.player?.hold(key, on); }
   setQuality(q: QualityId): void { this.world?.renderer.cut(); this.state.quality = q; this.quality.set(q); this.engine.setDivisor(this.quality.divisor); this.engine.setPixels(this.quality.canvas); this.save('to.quality', q); this.changed(); }
   setRt(f: RtFeature, on: boolean): void { this.state.rt[f] = on; if (this.world) this.world.renderer.rt[f] = on; this.changed(); }
-  setVolume(v: number): void { this.state.volume = Math.min(1, Math.max(0, v)); if (v > 0) this.state.muted = false; this.sound?.setVolume(this.state.muted ? 0 : this.state.volume); this.save('to.volume', String(this.state.volume)); this.changed(); }
-  toggleMute(): void { this.state.muted = !this.state.muted; this.sound?.setVolume(this.state.muted ? 0 : this.state.volume); this.changed(); }
+  setVolume(v: number): void { this.state.volume = Math.min(1, Math.max(0, v)); if (v > 0) this.state.muted = false; this.sound?.setVolume(this.state.muted ? 0 : this.state.volume); jukebox.level(this.state.volume, this.state.muted); this.save('to.volume', String(this.state.volume)); this.changed(); }
+  toggleMute(): void { this.state.muted = !this.state.muted; jukebox.level(this.state.volume, this.state.muted); this.sound?.setVolume(this.state.muted ? 0 : this.state.volume); this.changed(); }
   goTo(id: string): void { const q = PLACES.find((x) => x.id === id); if (!q || !this.player) return; this.drive.eject(); if (this.player.mode === 'tour') this.player.setMode('walk'); this.arrive(q); this.world.renderer.cut(); this.changed(); }
   /** Chosen on the start screen while the city was still being built. */ private wish: Stand | null = null;
   travel(q: Stand): void { if (!this.player) { this.wish = q; standAt(q.x, q.z, q.y ?? (q.deck ? 300 : 0)); return; } this.drive.eject(); if (this.player.mode === 'tour') this.player.setMode('walk'); this.arrive(q); if (q.car) this.drive.resume(q.car); this.world.renderer.cut(); this.changed(); }

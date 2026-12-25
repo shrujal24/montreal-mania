@@ -20,6 +20,7 @@ import { moving } from './shared/pulse.ts';
 import { heavyThings, isGone, whenGone } from './shared/room.ts';
 import type { MoveMode, QualityId, RtFeature } from './ui/api.ts';
 import { createHud, openStart, showUnsupported } from './ui/hud.ts';
+import { jukebox } from './audio/jukebox.ts';
 
 /** A name from the address, or nothing when it is not one we know: a typing mistake must not keep the city from loading. */
 const oneOf = <T extends string>(k: string, all: readonly T[]): T | undefined => all.find((v) => v === q.get(k)?.toLowerCase());
@@ -36,8 +37,8 @@ async function boot(): Promise<void> {
   }
   sendAway(); const back = comeBack(), id = q.get('place') ?? '', place = PLACES.find((p) => p.id === id) ?? (id.startsWith('metro.') ? { ...PLACES[0]!, id } : undefined), asked: Spot | undefined = back?.spot ?? (q.has('x') ? { ...(place ?? PLACES[0]!), x: num('x', 0), z: num('z', 0), yaw: num('yaw', 0), pitch: num('pitch', 0), y: q.has('y') ? num('y', 30) : undefined, level: q.has('level') ? num('level', -8) : undefined } : place && { ...place }), start = asked ?? { ...PLACES[0]! };
   if (!navigator.gpu) throw new NoWebGpu('This browser has no WebGPU'); // before it loads a city that it cannot show
-  if (!pocket) fetchFirst(); const files = fetchCity(); if (q.get('ui') !== '0') openStart(root, files, PLACES, asked, () => sight(pocket), BEYOND, !!back?.over); else root.replaceChildren(); // the map stands there before anybody has asked for the graphics chip
-  const canvas = document.getElementById('view') as HTMLCanvasElement, engine = await moving(createEngine(canvas, 2.3e6)), sim = new Simulation(engine, canvas, files), W = window as unknown as Record<string, unknown>;
+  if (!pocket) fetchFirst(); const files = fetchCity(); if (q.get('ui') !== '0') jukebox.start(); if (q.get('ui') !== '0') openStart(root, files, PLACES, asked, () => sight(pocket), BEYOND, !!back?.over); else root.replaceChildren(); // the map stands there before anybody has asked for the graphics chip
+  const canvas = document.getElementById('view') as HTMLCanvasElement, engine = await moving(createEngine(canvas, 2.3e6)), sim = new Simulation(engine, canvas, files), W = window as unknown as Record<string, unknown>; W.__sim = sim;
   const chip = (engine.device as unknown as { wgpu: GPUDevice }).wgpu, stayedBlack = watchChip(chip); heavyThings(sim, engine.app, engine.device, engine.camera, chip); void files.then((f) => heavyThings(f), () => {}); whenGone(() => { untilThen(sim); engine.device.fire('destroy'); chip.destroy(); });
   if (q.has('debug')) (await import('./dev/gpu-debug.ts')).traceGpuErrors((engine.device as unknown as { wgpu: GPUDevice }).wgpu);
   if (q.get('ui') !== '0') sim.hud = createHud(root, sim, sim.mapData);

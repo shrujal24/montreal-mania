@@ -154,6 +154,7 @@ export const LOOPS = 20, SHOTS = 9, SOURCES = 32;
 /** What lies this far below everything together cannot be heard: a loop starts above the first and stops below the second (powers, −34 and −38 dB). */
 const HEARD = 4e-4, LOST = 1.6e-4;
 /** The master: a limiter that sleeps until something is far too loud, and what it adds by itself (0.6 · threshold · (1 − 1/ratio), fixed by the specification for a hard knee). */
+/** Everything arrives at the limiter this much louder: recordings leave room for a bang, and without this a quiet street could not be heard on a laptop. */ const LOUD = 2.7;
 const LIMIT = -4, RATIO = 20, TRIM = 10 ** ((0.6 * LIMIT * (1 - 1 / RATIO)) / 20);
 /** The soft ceiling accepts peaks of up to four times full scale, is straight up to KNEE and never passes TOP (−1.2 dB). */
 const HEADROOM = 4, KNEE = 0.68, TOP = 0.87;
@@ -177,7 +178,7 @@ export class Desk {
     const bus = {} as Record<Bus, GainNode>, taps = {} as Record<Bus | 'echo', GainNode>; for (const b of BUSES) { [bus[b], taps[b]] = strip(b); if (YIELD[b] || ROOM[b]) this.dips[b] = new Knob(taps[b].gain, 0.09, 1); } const [back, tap] = strip('echo'); taps.echo = tap; this.bus = bus; this.taps = taps;
     this.sides = Object.fromEntries(SIDES.map((b) => { const ears = c.createChannelMerger(2); ears.connect(bus[b]); const round = (ear: number): AudioNode => { const d = delay(c, 0.0005, 0.01); d.connect(lowpass(c, 900)).connect(ears, 0, ear); return d; }; return [b, { ears, shade: [round(0), round(1)] as const }]; })) as unknown as Desk['sides'];
     this.echo = fader(c); this.slap = mono(fader(c)); this.space = new Echo(this, back, rnd); bus.steps.connect(this.slap);
-    this.air = hushes.map((f) => new Knob(f.frequency, 0.6, 15000, 0.02)); this.level = new Knob(sum.gain, 0.12, 1);
+    this.air = hushes.map((f) => new Knob(f.frequency, 0.6, 15000, 0.02)); this.level = new Knob(sum.gain, 0.12, LOUD);
     limit.threshold.value = LIMIT; limit.knee.value = 0; limit.ratio.value = RATIO; limit.attack.value = 0.002; limit.release.value = 0.16; this.volume = new Knob(out.gain, 0.06, 0);
     const n = 8192, curve = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { const x = (i / n) * 2 * HEADROOM - HEADROOM, a = Math.abs(x); curve[i] = a <= KNEE ? x : Math.sign(x) * (KNEE + (TOP - KNEE) * Math.tanh((a - KNEE) / (TOP - KNEE))); } ceil.curve = curve; ceil.oversample = '4x';
     sum.connect(limit).connect(out).connect(ceil).connect(c.destination);
@@ -185,7 +186,7 @@ export class Desk {
 
   setVolume(g: number, tau?: number): void { this.monitor = g; this.volume.to((g * TRIM) / HEADROOM, this.now, tau); }
   /** How far sound carries (Hz), and the level of everything. */
-  setAir(hz: number, level: number): void { for (const a of this.air) a.to(hz, this.now); this.level.to(level, this.now); }
+  setAir(hz: number, level: number): void { for (const a of this.air) a.to(hz, this.now); this.level.to(level * LOUD, this.now); }
   setRoom(a: Around, live: number, head: Head): void { this.space.update(a, live, head); }
   /** The place around you as the echo hears it. */ get around(): Around { return this.space.now; }
   /** Everything but the sky steps back for a moment, `after` seconds from now, and returns slowly: what a loud bang does to your ears. */

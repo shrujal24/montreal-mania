@@ -43,6 +43,7 @@ export class Soundscape {
     if (!this.ctx) { try { this.ctx = new AudioContext({ latencyHint: 'playback', sampleRate: RATE }); } catch { this.ctx = new AudioContext(); } this.build(); }
     const c = this.ctx; if (c instanceof AudioContext && c.state !== 'running') await c.resume(); this.settle();
   }
+  /** 1 = in the middle of loud music. */ get party(): number { return this.rig?.desk.party ?? 0; }
   /** 0 silent … 1 full; follows how loudness is felt. */
   setVolume(v: number): void { this.volume = Math.max(0, Math.min(1, v || 0)); this.settle(); }
 

@@ -92,6 +92,7 @@ export const ICON = {
   search: wrap('<circle cx="14" cy="14" r="8.2"/>' + path('M20.2 20.2L27 27')),
   /** Straight up runs the street grid, the dotted needle shows true north. */ north: wrap('<path d="M16 27.5V9" stroke-width="1.8"/><path d="M16 3.6l4.2 7.6h-8.4z" fill="currentColor" stroke-width="1.4"/><path d="M16 27.5l6.3-21" stroke-width="1.6" stroke-dasharray=".1 3.6"/>'),
   die: wrap('<rect x="5.6" y="5.6" width="20.8" height="20.8" rx="4.4"/><g fill="currentColor" stroke="none"><circle cx="11.4" cy="11.4" r="1.9"/><circle cx="20.6" cy="11.4" r="1.9"/><circle cx="16" cy="16" r="1.9"/><circle cx="11.4" cy="20.6" r="1.9"/><circle cx="20.6" cy="20.6" r="1.9"/></g>'),
+  music: wrap(path('M12 23V8.4l12-2.6v14.4M12 23a3.4 3 0 1 1-6.8 0 3.4 3 0 0 1 6.8 0ZM24 20.2a3.4 3 0 1 1-6.8 0 3.4 3 0 0 1 6.8 0Z')),
   back: wrap(path('M6.4 12.2A10.6 10.6 0 1 1 5.6 18M6 5.6v6.8h6.8M16 10.6V16.6l4.2 2.6')),
   sight: wrap(path('M16 28V13.4M16 13.4c-3.4 0-5.4-1.5-5.4-4.1S13 4.6 16 4.6s5.4 2.1 5.4 4.7-2 4.1-5.4 4.1M10.8 28h10.4')),
   street: wrap(path('M11.4 5L6 27M20.6 5L26 27M16 6.5v3M16 14v3.6M16 22.4V26')),

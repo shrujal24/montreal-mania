@@ -2,6 +2,7 @@
  * The living city: traffic, streetcars, trains and people around the camera.
  * Pure computation: no rendering, no DOM, deterministic for a seed, and no allocation once running.
  */
+import { easy } from '../shared/easy.ts';
 import type { StreetsFile } from '../shared/city-types.ts';
 import { FairDays } from './fairdays.ts';
 import { atOnce, inTurns } from '../shared/breathe.ts';
@@ -50,7 +51,7 @@ export type { PedState, SimCamera, SimEvent, SimEventKind, VehicleState } from '
 export { ACT, DIMS, LIGHT, PFLAG, VFLAG, VT } from './types.ts';
 
 /** Longest step the models are tuned for; slower frames are split. */
-const MAX_STEP = 1 / 30;
+const MAX_STEP = (): number => (easy() ? 1 / 18 : 1 / 30); // (a small computer that draws 25 pictures a second must not work out the city twice for each of them: that made it slower still)
 
 export interface SimOptions { seed: number; maxVehicles: number; maxPeds: number; /** Room for this many times as many of both, for a visitor who wants more (see dose); 1 without it. */ most?: number; /** Outlines of buildings, for people to walk around. */ solid?: readonly number[][]; /** Lanes and footpaths from a worker, see prebuilt.ts; without them they are laid out here. */ made?: Prebuilt | null; /** Works in the street; without it there are none. */ works?: WorksWish | null }
 type SimParts = ReturnType<(typeof CitySim)['parts']> extends Generator<unknown, infer R> ? R : never;
@@ -127,7 +128,7 @@ export class CitySim {
       if (this.started && Math.abs(gap) > 0.7 && (Math.abs(step) > 0.7 || this.even > 0.35)) { this.onChange?.(); this.started = false; }
     }
     this.fair.update(env); if (!this.started || jump > 90) { atOnce(this.warm(cam, env)); this.started = true; this.crowdHour = env.hour; }
-    const steps = Math.min(6, Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6))), h = Math.min(dt, MAX_STEP * 6) / steps;
+    const steps = Math.min(6, Math.max(1, Math.ceil(dt / MAX_STEP() - 1e-6))), h = Math.min(dt, 0.2) / steps;
     c.begin(h, cam, env);
     for (let i = 0; i < steps; i++) { if (i) c.step(h); this.step(h); }
     this.pack();

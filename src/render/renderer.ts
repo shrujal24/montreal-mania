@@ -93,14 +93,14 @@ export class Renderer {
   scale = 0.67; base = 2.3e6; output = 5.3e6;
   debugMode = 0;
   /** See taa.wgsl; `truth` collects without limits, for tests with everything at rest. */ tune = [16, 4, 2, 2.6, 2, 2, 0.1, 0.1, 1, 0.12, 0.25, 0.5, 0.35, 0.6, 1, 1, 0.02, 1.5, -0.62, 1.5]; truth = false;
-  sharpness = 0.55; vignette = 0.22; grain = 0.015; saturation = 1.24;
+  /** The fewer pixels the picture is rebuilt from, the more of its edges has to be brought back. */ get sharpness(): number { return this.scale < 0.6 ? 0.85 : 0.6; } vignette = 0.12; grain = 0.012; saturation = 1.42;
   /** Film look: contrast exponent, gain, and how strongly each part of the view adapts on its own. */
   /** Extra colour for blue sky and what mirrors it, by day. */ azure = 0.4;
-  look: [number, number, number] = [1.72, 1.85, 0.3]; private white = 0;
+  look: [number, number, number] = [1.8, 2.25, 0.55]; private white = 0;
   /** Lift of the bright end after the film curve; half of it at night. */ punch = 0.3;
   /** How firmly bright regions are held back (0 = not at all). */ hold = 0.4;
   /** 1 = dark things close by do not count for the exposure by day. */ steady = 1;
-  /** What the exposure is multiplied with: nights stay a little darker than the eye would make them. */ private get gain(): number { return this.look[1] * (1 - 0.1 * this.night * (1 - this.lamplit)) * (1 + 0.28 * this.lamplit); } /** 0 in the street … 1 below it, where the lamps should seem brighter than the eye would make them. */ lamplit = 0;
+  /** What the exposure is multiplied with: nights stay a little darker than the eye would make them. */ private get gain(): number { return this.look[1] * (1 - 0.26 * this.night * (1 - this.lamplit)) * (1 + 0.28 * this.lamplit); } /** 0 in the street … 1 below it, where the lamps should seem brighter than the eye would make them. */ lamplit = 0;
   dynCount = 0; staticCount = 0; private night = 0;
   /** blur: the last picture in radiance at 1/32 of its size, without weather. */ onTargets: ((t: { depth: pc.Texture; blur?: pc.Texture }) => void) | null = null;
   readonly fxPrePasses: pc.FramePass[] = [];
@@ -284,10 +284,10 @@ export class Renderer {
     this.tone.onBefore = () => {
       scope.resolve('hdr').setValue(this.hist![this.flip]!); scope.resolve('bloom').setValue(this.bloom[0]!.up); scope.resolve('fx').setValue(this.t.fx);
       scope.resolve('expo').setValue(this.exposure); scope.resolve('frame').setValue(this.frame.buffer);
-      scope.resolve('localTex').setValue(this.bloom[2]!.up); scope.resolve('azure').setValue(this.azure * (1 - this.night)); scope.resolve('hold').setValue(this.hold * (1 - 0.6 * this.night) * (1 - 0.7 * this.white)); scope.resolve('punch').setValue(this.punch * (1 - 0.5 * this.night)); scope.resolve('look').setValue([this.look[0], this.gain, this.look[2] * (0.42 + 0.58 * this.night), this.shown]); // by day the shade may stay shade
+      scope.resolve('localTex').setValue(this.bloom[2]!.up); scope.resolve('azure').setValue(this.azure * (1 - this.night)); scope.resolve('hold').setValue(this.hold * (1 - 0.6 * this.night) * (1 - 0.7 * this.white)); scope.resolve('punch').setValue(this.punch * (1 - 0.5 * this.night)); scope.resolve('look').setValue([this.look[0], this.gain, this.look[2] * (0.42 + 0.13 * this.night), this.shown]); // by day the shade may stay shade
       scope.resolve('grid').setValue(this.tone.renderTarget ? [this.tone.renderTarget.width, this.tone.renderTarget.height] : [this.device.width, this.device.height]);
       const was = this.kept[this.old]?.colorBuffer; scope.resolve('was').setValue(was ?? this.t.fx);
-      scope.resolve('grade').setValue([this.sharpness, this.vignette, this.grain, this.saturation * (1.16 - 0.16 * this.night)]);
+      scope.resolve('grade').setValue([this.sharpness, this.vignette, this.grain, this.saturation * (1.16 - 0.24 * this.night)]);
     };
 
     /** Runs a kernel, its twin for what lies below ground, or one after the other. */

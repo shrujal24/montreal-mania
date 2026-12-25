@@ -15,6 +15,7 @@ import { WORLD } from '../shared/geo-ref.ts';
 import { Season, type WeatherKind } from '../shared/env.ts';
 import type { HudState, Place, SimApi, Stand } from './api.ts';
 import { openArea } from './areas.ts';
+import { jukebox } from '../audio/jukebox.ts';
 import { Atlas } from './atlas.ts';
 import { CityMap, type HudMapData } from './citymap.ts';
 import { Controls } from './controls.ts';
@@ -288,7 +289,7 @@ class Interface implements Hud {
   private go(next: Over, lock = true, page?: Page): void {
     if (!this.inside && next === 'map') next = 'none'; // it is there already
     const prev = this.over; if (prev === next && next === 'panel' && page) this.panel.turn(page); if (prev === next || (!this.joined && next === 'panel')) return;
-    this.over = next; this.openedAt = performance.now();
+    this.over = next; this.openedAt = performance.now(); if (this.inside) jukebox.cue(next === 'none' ? 'back' : 'open');
     if (prev === 'none' && document.pointerLockElement) document.exitPointerLock();
     this.controls.show(next === 'help', this.fTouch.value ? 1 : this.bare ? 2 : 0); this.fOver.set(next !== 'none'); this.host.dataset.over = next; this.bar.inert = next !== 'none' || !this.inside; if (!this.joined) return;
     this.panel.show(next === 'panel', page); if (this.inside) { this.atlas.show(next === 'map'); this.thumbs.opened(next !== 'none'); }

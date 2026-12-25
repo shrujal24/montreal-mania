@@ -139,6 +139,7 @@ import { abstains, suited } from '../world/wardrobe.ts';
 import { landAt } from '../shared/land.ts';
 import { Spare, spareSlots } from './spare.ts';
 import { DEVICE, LEAN } from '../shared/device.ts';
+import { easy } from '../shared/easy.ts';
 import { inTurn, sweep } from '../shared/room.ts';
 import { Shelf } from '../world/shelf.ts';
 import { deepRooms } from '../render/floatmap.ts';
@@ -183,7 +184,7 @@ export class World {
     const { device } = e, metroP = fetchMetro(); let t = performance.now();
     const step = async (f: number, label: string, key?: string) => { const n = performance.now(); if (key) this.timings[key] = Math.round(n - t); alive(); progress(f, label); await tick(); t = performance.now(); };
     await step(0.02, 'Reading the map');
-    const late = this.late, packer = new Packer(device), packP = ((packer.light = LEAN), packer.ready()), listP = LEAN || deepRooms(device) ? listRooms() : Promise.resolve(null), stageP = this.overture(e, listP); stageP.catch(() => {}); await lineFree('plan'); // (the programs of the packer are asked for before all others: every picture waits for them)
+    const late = this.late, packer = new Packer(device), packP = ((packer.light = LEAN), packer.ready()), listP = LEAN || easy() || deepRooms(device) ? listRooms() : Promise.resolve(null), stageP = this.overture(e, listP); stageP.catch(() => {}); await lineFree('plan'); // (the programs of the packer are asked for before all others: every picture waits for them)
     // The site worker holds the uncut meshes and the finished city at the same time. Let it exit
     // before decoding the big pictures or starting the other builders on a phone.
     const siteP = prepareSite(metroAll());

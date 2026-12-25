@@ -31,6 +31,8 @@ interface Job { late: number; size: number; name: string; go(): void }
 const AT_A_TIME = 8, line: Job[] = [], /** those of rank 1 that are not there yet */ missing = new Set<Job>(); let open = 0, late = 0, called = false, name = ''; const needed = new Set<string>();
 /** Whatever is asked for in here comes after all the others: 1 = not in the first picture most of the time, 2 = the first picture does not even wait for it, and whatever it draws appears when it is there. */
 export function later(ask: () => void, rank = 1, as = ''): void { late = needed.has(as) ? 0 : rank; name = as; try { ask(); } finally { late = 0; name = ''; } }
+/** Whatever `ask` asks for is called `as`: in the browser's list of measurements one can see how long each took. */
+export function named<T>(as: string, ask: () => T): T { const was = name; name = as; try { return ask(); } finally { name = was; } }
 /** Whatever was asked for as `name` is needed in the first picture after all. */
 export function soon(name: string): void { if (needed.has(name)) return; needed.add(name); for (const j of missing) if (j.name === name) { j.late = 0; missing.delete(j); } }
 function next(): void {
@@ -39,7 +41,7 @@ function next(): void {
 function lineUp(wgpu: GPUDevice): void {
   const sizes = new WeakMap<GPUShaderModule, number>(), make = wgpu.createShaderModule.bind(wgpu); wgpu.createShaderModule = (d) => { const m = make(d); sizes.set(m, d.code.length); return m; };
   const wait = <D, P>(ask: (d: D) => Promise<P>, stages: (d: D) => (GPUProgrammableStage | undefined)[]) => (d: D): Promise<P> => new Promise((ok, fail) => {
-    const job: Job = { late, name, size: stages(d).reduce((n, s) => n + (s ? (sizes.get(s.module) ?? 0) : 0), 0), go: () => void ask(d).then(ok, fail).finally(() => { alive(); open--; missing.delete(job); next(); }) }; if (late === 1) missing.add(job); line.push(job); if (!called) { called = true; setTimeout(next); }
+    const as = name; let from = 0; const job: Job = { late, name, size: stages(d).reduce((n, s) => n + (s ? (sizes.get(s.module) ?? 0) : 0), 0), go: () => { from = performance.now(); void ask(d).then(ok, fail).finally(() => { performance.measure(`program ${as || '?'}`, { start: from }); alive(); open--; missing.delete(job); next(); }); } }; if (late === 1) missing.add(job); line.push(job); if (!called) { called = true; setTimeout(next); }
   });
   wgpu.createComputePipelineAsync = wait(wgpu.createComputePipelineAsync.bind(wgpu), (d) => [d.compute]); wgpu.createRenderPipelineAsync = wait(wgpu.createRenderPipelineAsync.bind(wgpu), (d) => [d.vertex, d.fragment]);
 }

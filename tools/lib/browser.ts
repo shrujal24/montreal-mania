@@ -11,11 +11,11 @@ const CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ].filter((p): p is string => !!p);
 
-export async function launch(opts: { width?: number; height?: number; uncapped?: boolean; dpr?: number; /** Never give up on an answer, for long tests on a computer that may fall asleep. */ patient?: boolean; /** Pass on what Chrome itself says, such as why a page crashed. */ loud?: boolean } = {}): Promise<{ browser: Browser; page: Page; close: () => Promise<void> }> {
+export async function launch(opts: { width?: number; height?: number; uncapped?: boolean; dpr?: number; /** Never give up on an answer, for long tests on a computer that may fall asleep. */ patient?: boolean; /** Pass on what Chrome itself says, such as why a page crashed. */ loud?: boolean; /** On a computer with two graphics chips: the small one, as Chrome on Windows does by itself. */ weak?: boolean } = {}): Promise<{ browser: Browser; page: Page; close: () => Promise<void> }> {
   const exe = CANDIDATES.find((p) => existsSync(p));
   if (!exe) throw new Error('Chrome not found. Set CHROME_PATH.');
   const dir = mkdtempSync(join(tmpdir(), 'to-sim-'));
-  const { width = 1600, height = 900, uncapped = false, dpr = 1, patient = false, loud = false } = opts;
+  const { width = 1600, height = 900, uncapped = false, dpr = 1, patient = false, loud = false, weak = false } = opts;
   const browser = await puppeteer.launch({
     executablePath: exe,
     headless: true,
@@ -23,7 +23,7 @@ export async function launch(opts: { width?: number; height?: number; uncapped?:
     userDataDir: dir,
     protocolTimeout: patient ? 0 : 240_000,
     args: [
-      '--enable-unsafe-webgpu', '--enable-webgpu-developer-features', `--use-angle=${process.platform === 'win32' ? 'd3d11' : 'metal'}`, ...(process.platform === 'win32' ? ['--force_high_performance_gpu'] : []), '--ignore-gpu-blocklist',
+      '--enable-unsafe-webgpu', '--enable-webgpu-developer-features', `--use-angle=${process.platform === 'win32' ? 'd3d11' : 'metal'}`, ...(process.platform === 'win32' ? [weak ? '--force_low_power_gpu' : '--force_high_performance_gpu'] : []), '--ignore-gpu-blocklist',
       '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
       ...(loud ? ['--enable-logging=stderr', '--log-level=0'] : []),
       '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',

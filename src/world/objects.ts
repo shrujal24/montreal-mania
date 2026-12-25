@@ -29,12 +29,17 @@ interface Level { solid: pc.Mesh | null; opaque: pc.Mesh | null; cabin: pc.Mesh 
 /** `part`: draws what is there as a whole, what is there in part, or both. */
 interface Draw { mi: pc.MeshInstance; view: number; lod: number; base: number; part: 0 | 1 | 2 }
 interface Model {
-  id: string; lods: Level[]; lodDist: number[]; maxDist: number; partBase: number; /** On phones: all its levels and their distances, and the first level that is on the chip. */ shelf?: { all: Shelf[]; dist: number[]; from: number };
+  id: string; lods: Level[]; lodDist: number[]; maxDist: number; partBase: number; /** What stands still, packed for the test of what is in sight: x, height of its middle, z, radius, size. */ tight: Float32Array; /** What was in sight of what stands still, for each view, see `Seen`. */ seen: (Seen | null)[]; /** Whether anything was drawn of it in each view. */ drew: boolean[]; /** On phones: all its levels and their distances, and the first level that is on the chip. */ shelf?: { all: Shelf[]; dist: number[]; from: number };
   /** Bounding sphere around (0, cy, 0). */ radius: number; cy: number; /** half its width, its lower end, its top */ r: number; foot: number; top: number; shadow: number; standIn: boolean;
   /** Its moving parts, and a level finer than all others, see `refine`. */ moves: PartDef[]; fine: Level | null;
   /** built later, see `late` */ late: boolean; list: number[]; inst: Uint32Array; dyn0: number; dynN: number; draws: Draw[]; hidden: boolean; /** Does anything of it change with the distance? */ blends: boolean;
   /** Neighbouring instances: centre xyz, radius around all of their bounding spheres, first and end index into `inst`. */ cells: Float32Array;
 }
+/** Fixed instances that were in sight a moment ago, with some room around the picture: entries and levels. They are looked for again when the eye has moved or turned by more than that room, or after some frames. */
+interface Seen { n: number; live: Uint32Array; tmp: Uint8Array; until: number; pose: Pose }
+/** Where the eye and both shadow maps were in one frame, shared by all lists made in it, and whether that is still near enough for each view, asked once per frame. */
+interface Pose { x: number; y: number; z: number; lod: number; planes: Float32Array; casc: { x: number; z: number; r: number }[]; asked: number; ok: boolean[] }
+/** The room: metres to every side, and share of the distance. A list may be used for so many frames. */ const SLACK = 1.2, TURN = 0.045, FRAMES = 40;
 export interface ModelOpts { lodDist?: number[]; maxDist?: number; /** metres: how far away it still casts a mapped shadow */ shadow?: number; /** beyond maxDist something else stands for it (fartrees.ts), and it still casts its shadow */ standIn?: boolean; /** parts of it can come loose, see `cutOut` */ cuts?: boolean }
 export interface Placement { x: number; y: number; z: number; yaw: number; /** of a crane: how far it may turn to either side, how far its hook may come down */ arc?: number; drop?: number; sx?: number; sy?: number; tint?: number; bits?: number; seed?: number; pitch?: number }
 
@@ -102,14 +107,14 @@ export class Objects {
     for (const p of p0.parts) { const h = p.level; this.parts.push(...p.pivot, kindOf(p), p.radius ?? 0.3, p.rate ?? p.when ?? (h ? 1 : 0), h ? h[1] - p.pivot[1] : p.rise?.[0] ?? 0, h ? h[2] - p.pivot[2] : p.rise?.[1] ?? 0); }
     const lo = p0.min[1], hi = p0.max[1], cy = (lo + hi) / 2, wide = p0.parts.reduce((r, { kind, pivot: a, level: b }) => (kind === 'slew' && b ? Math.max(r, Math.hypot(a[0], a[2]) + Math.hypot(b[0] - a[0], b[2] - a[2])) : r), p0.r), radius = Math.hypot(wide, (hi - lo) / 2);
     const shelf = LEAN && !o.standIn && (lods[0] instanceof Shelf || isLarge(ps)) ? { all: lods.map((q, i) => (q instanceof Shelf ? q : new Shelf(ps[i]!))), dist: o.lodDist ?? [], from: ps.length } : undefined;
-    this.models.push({ id, moves: p0.parts, fine: null, late: false, lods: shelf ? [] : ps.map((p) => meshes(this.device, p, o.cuts)), lodDist: o.lodDist ?? [], maxDist: o.maxDist ?? 1e9, partBase, shelf, radius, cy, r: p0.r, foot: lo, top: hi, shadow: o.shadow ?? 160, standIn: o.standIn ?? false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0) });
+    this.models.push({ id, moves: p0.parts, fine: null, late: false, lods: shelf ? [] : ps.map((p) => meshes(this.device, p, o.cuts)), lodDist: o.lodDist ?? [], maxDist: o.maxDist ?? 1e9, partBase, shelf, radius, cy, r: p0.r, foot: lo, top: hi, shadow: o.shadow ?? 160, standIn: o.standIn ?? false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] });
     return this.models.length - 1;
   }
 
   /** A model that is not there yet, because hardly anybody gets to see it: only a name, until `fill` gives it a shape. It moves in reserved slots, casts no mapped shadow and has one level. */
   late(id: string, maxDist: number, /** its moving parts, in the order of the shape: 'wheel', 'steer' or 'spin' */ parts: readonly PartDef[] = []): number {
     const partBase = parts.length ? this.parts.length / 4 : 0; for (const p of parts) this.parts.push(...p.pivot, PART_KIND[p.kind], p.radius ?? 0.3, 0, 0, 0);
-    this.models.push({ id, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist, partBase, radius: 0, cy: 0, r: 0, foot: 0, top: 0, shadow: 0, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: true, cells: new Float32Array(0) }); return this.models.length - 1;
+    this.models.push({ id, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist, partBase, radius: 0, cy: 0, r: 0, foot: 0, top: 0, shadow: 0, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: true, cells: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] }); return this.models.length - 1;
   }
   /** Its shape, any time after `finish`, out of materials that were there from the start. */
   fill(model: number, geo: Geo): void {
@@ -117,7 +122,7 @@ export class Objects {
     m.cy = (lo + hi) / 2; m.r = p.r; m.foot = lo; m.top = hi; m.radius = Math.hypot(p.r, (hi - lo) / 2); m.lods = [meshes(this.device, p)]; const add: pc.MeshInstance[][] = [[], [], []]; this.drawn(m, add); this.r.gLayer.addMeshInstances(add[0]!, true);
   }
   /** Models without a shape of their own that can each show what has come loose from another one (cuts.ts). Before `finish`. */
-  loosePieces(n: number): number[] { return Array.from({ length: n }, (_, k) => this.models.push({ id: `piece.${k}`, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist: 1e9, partBase: 0, radius: 2.4, cy: 1.8, r: 1, foot: 0, top: 3.6, shadow: 90, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0) }) - 1); }
+  loosePieces(n: number): number[] { return Array.from({ length: n }, (_, k) => this.models.push({ id: `piece.${k}`, moves: [], fine: null, late: true, lods: [], lodDist: [], maxDist: 1e9, partBase: 0, radius: 2.4, cy: 1.8, r: 1, foot: 0, top: 3.6, shadow: 90, standIn: false, list: [], inst: new Uint32Array(0), dyn0: 0, dynN: 0, draws: [], hidden: false, blends: false, cells: new Float32Array(0), tight: new Float32Array(0), seen: [null, null, null], drew: [true, true, true] }) - 1); }
   private readonly kept = new Map<number, { from: number; ib: pc.IndexBuffer; ranges: readonly Int32Array[]; levels: number }>();
   /**
    * Takes triangles out of a model and shows those of its finest level as the piece `into`, from the same vertices. Each of `ranges`: for every level the first index and the count of solid triangles, then the same of those with
@@ -176,13 +181,18 @@ export class Objects {
   get uints(): Uint32Array { return this.u; }
   private readonly dirty: number[] = [];
   /** Mark a static slot as changed (for example a signal lamp). */
-  poke(i: number): void { if (i < this.dynStart || !this.dynStart) this.dirty.push(i); }
+  poke(i: number): void { if (i < this.dynStart || !this.dynStart) { this.dirty.push(i); this.stirred(i); } }
+  /** Which model a fixed slot belongs to, and its place in that model's `inst`. */ private readonly owner = new Map<number, { m: Model; k: number }>();
+  /** If it stands elsewhere now, or has another size, what was in sight of its model is looked for anew. */
+  private stirred(i: number): void {
+    const w = this.owner.get(i); if (!w || w.m.inst[w.k] !== i) return; const t = w.m.tight, q = w.k * 5, a = t[q]!, b = t[q + 1]!, c = t[q + 2]!, d = t[q + 3]!; this.tighten(w.m, w.k); if (t[q] !== a || t[q + 1] !== b || t[q + 2] !== c || t[q + 3] !== d) w.m.seen.fill(null);
+  }
   /** Uploads what has changed: slots that lie close together in one go, those far apart on their own. */
   private changed(): void {
     const l = this.dirty.sort((a, b) => a - b); for (let k = 0; k < l.length; ) { const a = l[k]!; let b = a; while (k < l.length && l[k]! - b <= 48) b = l[k++]!; this.insts.write(a * 64, this.f, a * 16, (b - a + 1) * 16); } l.length = 0;
   }
   /** One of its instances goes up to `by` metres farther from where it was placed than it is looked for (knocked.ts), or less again. */
-  stray(model: number, slot: number, by: number): void { const m = this.models[model]; if (!m) return; for (let q = 0; q < m.cells.length; q += 6) { const a = m.cells[q + 4]!, b = m.cells[q + 5]!; for (let k = a; k < b; k++) if (m.inst[k] === slot) { m.cells[q + 3]! += by; return; } } }
+  stray(model: number, slot: number, by: number): void { const m = this.models[model]; if (!m) return; for (let q = 0; q < m.cells.length; q += 6) { const a = m.cells[q + 4]!, b = m.cells[q + 5]!; for (let k = a; k < b; k++) if (m.inst[k] === slot) { m.cells[q + 3]! += by; m.seen.fill(null); return; } } }
   hides(model: number): boolean { return model >= 0 && this.models[model]!.hidden; }
   /** How much of a moving thing is there: below 1 only some of its pixels are drawn. */
   setThere(slot: number, share: number): void { this.there[slot - this.dynStart] = share; }
@@ -227,7 +237,7 @@ export class Objects {
     const h = m.shelf!, gone = m.lods.slice(0, Math.max(0, k - h.from)), layers = [this.r.gLayer, ...this.r.shadowLayers], add: pc.MeshInstance[][] = [[], [], []], drop: pc.MeshInstance[][] = [[], [], []];
     for (const d of m.draws) drop[d.view]!.push(d.mi); layers.forEach((l, i) => { if (drop[i]!.length) l.removeMeshInstances(drop[i]!, true); });
     const fresh = more.map((p) => meshes(this.device, p)); for (const l of fresh) for (const q of partsOf(l)) q.incRefCount(); // (or the buffers would go with the first thing that draws them)
-    m.lods = [...fresh, ...m.lods.slice(gone.length)]; m.lodDist = h.dist.slice(k); h.from = k; for (const { mi } of m.draws) { (mi as unknown as { clearShaders(): void }).clearShaders(); mi.destroy(); } m.draws = []; this.drawn(m, add); layers.forEach((l, i) => { if (add[i]!.length) l.addMeshInstances(add[i]!, true); });
+    m.lods = [...fresh, ...m.lods.slice(gone.length)]; m.lodDist = h.dist.slice(k); h.from = k; m.seen.fill(null); m.drew.fill(true); for (const { mi } of m.draws) { (mi as unknown as { clearShaders(): void }).clearShaders(); mi.destroy(); } m.draws = []; this.drawn(m, add); layers.forEach((l, i) => { if (add[i]!.length) l.addMeshInstances(add[i]!, true); });
     const old = new Set<{ destroy(): void }>(); for (const l of gone) for (const q of partsOf(l)) { old.add(q.vertexBuffer); old.add(q.indexBuffer[0]!); } for (const b of old) b.destroy();
   }
   /** What draws a model, for each of the views. */
@@ -261,47 +271,75 @@ export class Objects {
       for (let q = a; q < b; q++) { const o = l[q]![1] * 16, s = Math.max(f[o + 8]!, f[o + 9]!); r = Math.max(r, Math.hypot(f[o]! - c[0]!, f[o + 1]! + m.cy * f[o + 9]! - c[1]!, f[o + 2]! - c[2]!) + m.radius * s); }
       cells.push(c[0]!, c[1]!, c[2]!, r, a, b); a = b;
     }
-    m.cells = new Float32Array(cells);
+    m.cells = new Float32Array(cells); m.seen = [null, null, null]; m.tight = new Float32Array(l.length * 5);
+    for (let k = 0; k < l.length; k++) { this.tighten(m, k); this.owner.set(m.inst[k]!, { m, k }); }
   }
+  private tighten(m: Model, k: number): void { const f = this.f, o = m.inst[k]! * 16, t = m.tight, q = k * 5; t[q] = f[o]!; t[q + 1] = f[o + 1]! + m.cy * f[o + 9]!; t[q + 2] = f[o + 2]!; t[q + 3] = m.radius * Math.max(f[o + 8]!, f[o + 9]!); t[q + 4] = Math.max(f[o + 8]!, 0.5); }
+  /** Whether what was found from a pose still holds for a view. */
+  private holds(p: Pose, view: number, cam: { x: number; y: number; z: number }, planes: Float32Array, lod: number, casc: readonly { x: number; z: number; r: number }[]): boolean {
+    if (p.asked !== this.tick) {
+      p.asked = this.tick; const near = lod === p.lod && Math.abs(cam.x - p.x) + Math.abs(cam.y - p.y) + Math.abs(cam.z - p.z) < SLACK * 0.8; let same = near;
+      for (let k = 0; same && k < 20; k += 4) if (Math.abs(planes[k]! - p.planes[k]!) + Math.abs(planes[k + 1]! - p.planes[k + 1]!) + Math.abs(planes[k + 2]! - p.planes[k + 2]!) > TURN * 0.8) same = false;
+      p.ok[0] = same; for (let v = 1; v < VIEWS; v++) { const c = casc[v - 1]!, q = p.casc[v - 1]!; p.ok[v] = near && Math.abs(c.x - q.x) + Math.abs(c.z - q.z) + Math.abs(c.r - q.r) < SLACK * 0.8; }
+    }
+    return p.ok[view]!;
+  }
+  private tick = 0; private turn = 0;
 
   /** Cull, choose LODs, upload. `planes` = 5 inward world-space planes (left, right, bottom, top, near) as [nx, ny, nz, d]. */
   update(cam: { x: number; y: number; z: number }, planes: Float32Array, lodScale: number, casc: { x: number; z: number; r: number }[]): void {
-    if (LEAN && (this.seat.late || Math.hypot(cam.x - this.seat.x, cam.z - this.seat.z) > AROUND / 2)) void this.stock(cam.x, cam.z);
+    this.tick++; if (LEAN && (this.seat.late || Math.hypot(cam.x - this.seat.x, cam.z - this.seat.z) > AROUND / 2)) void this.stock(cam.x, cam.z);
     const f = this.f, V = this.visData, tmp = this.lodTmp, live = this.live, cnt = this.cnt, off = this.off; let top = 0, tris = 0, inst = 0, n = 0;
     const put = (entry: number | null, level: number, part: boolean): void => { if (entry === null) return; const at = level * 2 + (part ? 1 : 0); live[n] = entry; tmp[n++] = at; cnt[at]!++; };
+    let pose: Pose | null = null;
     for (const m of this.models) {
-      const L = m.lods.length, cells = m.cells, C = m.hidden || !L ? 0 : cells.length;
+      if (!m.draws.length) continue; const L = m.lods.length, cells = m.cells, C = m.hidden || !L ? 0 : cells.length;
       for (let view = 0; view < VIEWS; view++) {
         if (view > 0 && m.shadow <= 0) continue;
         const all = view === 0 && m.fine ? L + 1 : L; for (let l = 0; l < all * 2; l++) cnt[l] = 0; const given = view === 0 && this.giving.length > 0 && m.radius < 1;
         const c = view > 0 ? casc[view - 1]! : null, maxD = view === 0 ? m.maxDist / lodScale : Math.min(m.standIn ? Infinity : m.maxDist / lodScale, view === 1 ? 60 : m.shadow); n = 0;
         // the first map with one level for all, so that nothing changes there; the second changes as softly as the picture. Both make do with the next coarser level
         const first = c ? Math.min(L - 1, 1) : 0, last = view === 1 ? 0 : L - 1 - first;
-        // the last round takes the moving instances, which have no cell
-        for (let q = 0; q <= C; q += 6) {
-          let a = m.dyn0, b = m.dyn0 + (m.hidden || !L ? 0 : m.dynN), fixed = false;
-          if (q < C) {
-            const x = cells[q]!, y = cells[q + 1]!, z = cells[q + 2]!, R = cells[q + 3]!, dx = x - cam.x, dz = z - cam.z; if (dx * dx + dz * dz > (maxD + R) * (maxD + R)) continue;
-            if (c) { const ex = x - c.x, ez = z - c.z, rr = c.r + R + m.cy * 1.5; if (ex * ex + ez * ez > rr * rr) continue; }
-            else { let out = false; for (let p = 0; p < 20; p += 4) if (planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]! < -R) { out = true; break; } if (out) continue; }
-            a = cells[q + 4]!; b = cells[q + 5]!; fixed = true;
+        const was = m.seen[view]!; const k0 = m.dyn0, k1 = m.dyn0 + (m.hidden || !L ? 0 : m.dynN);
+        if (C && was && this.tick < was.until && this.holds(was.pose, view, cam, planes, lodScale, casc)) { n = was.n; for (let k = 0; k < n; k++) { live[k] = was.live[k]!; cnt[(tmp[k] = was.tmp[k]!)]!++; } }
+        else if (C) { // what stands still
+          const t = m.tight, inst = m.inst, dist = m.lodDist, mid = m.cy * 1.5, blends = m.blends && view !== 1, rise = Math.min(maxD * RISE, RISE_MAX);
+          for (let q = 0; q < C; q += 6) {
+            const x = cells[q]!, y = cells[q + 1]!, z = cells[q + 2]!, R = cells[q + 3]!, dx = x - cam.x, dz = z - cam.z, cd2 = dx * dx + dz * dz; if (cd2 > (maxD + R) * (maxD + R)) continue; let whole = false;
+            if (c) { const ex = x - c.x, ez = z - c.z, rr = c.r + R + mid + SLACK; if (ex * ex + ez * ez > rr * rr) continue; }
+            else { let out = false; const dy = y - cam.y, far = SLACK + TURN * (Math.sqrt(cd2 + dy * dy) + R); whole = true; for (let p = 0; p < 20; p += 4) { const e = planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]!; if (e < -R - far) { out = true; break; } if (e < R) whole = false; } if (out) continue; }
+            const b = cells[q + 5]!;
+            for (let k = cells[q + 4]!; k < b; k++) {
+              const o = k * 5, x = t[o]!, z = t[o + 2]!, R = t[o + 3]!, dx = x - cam.x, dz = z - cam.z, d2 = dx * dx + dz * dz; if (d2 > (maxD + R) * (maxD + R)) continue; const y = t[o + 1]!, dy = y - cam.y, full = Math.sqrt(d2 + dy * dy);
+              if (c) { const ex = x - c.x, ez = z - c.z, rr = c.r + R + mid + SLACK; if (ex * ex + ez * ez > rr * rr) continue; }
+              else if (!whole) { const far = R + SLACK + TURN * full; let out = false; for (let p = 0; p < 20; p += 4) if (planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]! < -far) { out = !(this.u[inst[k]! * 16 + 13]! & LOOSE) || planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]! < -far - m.cy * 2; if (out) break; } if (out) continue; } // (the middle of what lies on its side is not above its origin)
+              const i = inst[k]!, d = Math.max(0, full - R * 0.5) * lodScale / t[o + 4]!; let l = 0; while (l < last && d > dist[l]!) l++;
+              const up = Math.min(1, (maxD + R - Math.sqrt(d2)) / rise); if (!blends) { if (up > 0) put(i, first + l, false); continue; }
+              if (up < 1) { put(some(i, up, false), first + l, true); continue; }
+              const near = l < last && d > dist[l]! * (1 - BLEND) ? l : l > 0 && d < dist[l - 1]! * (1 + BLEND) ? l - 1 : -1; if (near < 0) { put(i, first + l, false); continue; } // (the nearer one of the two that share it)
+              const share = (d / dist[near]! - 1 + BLEND) / (2 * BLEND), a = some(i, share, true), e = some(i, share, false); put(a, first + near, a !== i); put(e, first + near + 1, e !== i);
+            }
           }
-          for (let k = a; k < b; k++) {
-            const i = fixed ? m.inst[k]! : k, o = i * 16, x = f[o]!, z = f[o + 2]!, s = f[o + 8]!, R = m.radius * Math.max(s, f[o + 9]!), dx = x - cam.x, dz = z - cam.z, d2 = dx * dx + dz * dz; if (d2 > (maxD + R) * (maxD + R)) continue;
-            const y = f[o + 1]! + m.cy * f[o + 9]!;
-            if (c) { const ex = x - c.x, ez = z - c.z, rr = c.r + R + m.cy * 1.5; if (ex * ex + ez * ez > rr * rr) continue; }
-            else { let out = false; for (let p = 0; p < 20; p += 4) if (planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]! < -R) { out = !(this.u[o + 13]! & LOOSE) || planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]! < -R - m.cy * 2; if (out) break; } if (out) continue; } // (the middle of what lies on its side is not above its origin)
-            const dy = y - cam.y, d = Math.max(0, Math.sqrt(d2 + dy * dy) - R * 0.5) * lodScale / Math.max(s, 0.5);
-            let l = 0; while (l < last && d > m.lodDist[l]!) l++;
-            let up = coming(maxD, R, Math.sqrt(d2)) * (fixed ? 1 : this.there[i - this.dynStart]!); if (given && !fixed) for (const g of this.giving) if ((x - g.x) ** 2 + (z - g.z) ** 2 < 0.3) up *= g.share;
-            if (all > L && !fixed && i === this.best.slot) { const k = this.best.share; put(some(i, k, false), L, k < 1); put(some(i, k, true), l, true); continue; }
-            if (view === 1 || !m.blends) { if (up > 0) put(i, first + l, false); continue; }
-            if (up < 1) { put(some(i, up, false), first + l, true); continue; }
-            const near = l < last && d > m.lodDist[l]! * (1 - BLEND) ? l : l > 0 && d < m.lodDist[l - 1]! * (1 + BLEND) ? l - 1 : -1; // (the nearer one of the two that share it)
-            if (near < 0) { put(i, first + l, false); continue; }
-            const share = (d / m.lodDist[near]! - 1 + BLEND) / (2 * BLEND), a = some(i, share, true), b = some(i, share, false); put(a, first + near, a !== i); put(b, first + near + 1, b !== i);
-          }
+          pose ??= { x: cam.x, y: cam.y, z: cam.z, lod: lodScale, planes: planes.slice(0, 20), casc: casc.map(({ x, z, r }) => ({ x, z, r })), asked: this.tick, ok: [true, true, true] };
+          const s = was && was.live.length >= n ? was : (m.seen[view] = { n: 0, live: new Uint32Array(n + (n >> 1)), tmp: new Uint8Array(n + (n >> 1)), until: 0, pose }); s.pose = pose; s.n = n; for (let k = 0; k < n; k++) { s.live[k] = live[k]!; s.tmp[k] = tmp[k]!; }
+          s.until = this.tick + FRAMES + ((this.turn = (this.turn * 5 + 3) & 31)); // (not all in the same frame)
         }
+        for (let i = k0; i < k1; i++) { // what moves
+          const o = i * 16, x = f[o]!, z = f[o + 2]!, s = f[o + 8]!, R = m.radius * Math.max(s, f[o + 9]!), dx = x - cam.x, dz = z - cam.z, d2 = dx * dx + dz * dz; if (d2 > (maxD + R) * (maxD + R)) continue;
+          const y = f[o + 1]! + m.cy * f[o + 9]!;
+          if (c) { const ex = x - c.x, ez = z - c.z, rr = c.r + R + m.cy * 1.5; if (ex * ex + ez * ez > rr * rr) continue; }
+          else { let out = false; for (let p = 0; p < 20; p += 4) if (planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]! < -R) { out = !(this.u[o + 13]! & LOOSE) || planes[p]! * x + planes[p + 1]! * y + planes[p + 2]! * z + planes[p + 3]! < -R - m.cy * 2; if (out) break; } if (out) continue; }
+          const dy = y - cam.y, d = Math.max(0, Math.sqrt(d2 + dy * dy) - R * 0.5) * lodScale / Math.max(s, 0.5);
+          let l = 0; while (l < last && d > m.lodDist[l]!) l++;
+          let up = coming(maxD, R, Math.sqrt(d2)) * this.there[i - this.dynStart]!; if (given) for (const g of this.giving) if ((x - g.x) ** 2 + (z - g.z) ** 2 < 0.3) up *= g.share;
+          if (all > L && i === this.best.slot) { const k = this.best.share; put(some(i, k, false), L, k < 1); put(some(i, k, true), l, true); continue; }
+          if (view === 1 || !m.blends) { if (up > 0) put(i, first + l, false); continue; }
+          if (up < 1) { put(some(i, up, false), first + l, true); continue; }
+          const near = l < last && d > m.lodDist[l]! * (1 - BLEND) ? l : l > 0 && d < m.lodDist[l - 1]! * (1 + BLEND) ? l - 1 : -1;
+          if (near < 0) { put(i, first + l, false); continue; }
+          const share = (d / m.lodDist[near]! - 1 + BLEND) / (2 * BLEND), a = some(i, share, true), b = some(i, share, false); put(a, first + near, a !== i); put(b, first + near + 1, b !== i);
+        }
+        if (!n && !m.drew[view]) continue; m.drew[view] = n > 0; // nothing in sight, as before: nobody has to be told
         for (let l = 0; l < all * 2; l++) { off[l] = top; top += cnt[l]!; }
         for (const d of m.draws) if (d.view === view) { const a = d.lod * 2 + (d.part === 1 ? 1 : 0), k = cnt[a]! + (d.part === 2 ? cnt[a + 1]! : 0); if (d.mi.visible !== k > 0) d.mi.visible = k > 0; if (k > 0) { (d.mi as any).instancingCount = k; if (d.base !== off[a]) d.mi.setParameter('visBase', (d.base = off[a]!)); } }
         for (let l = 0; l < all; l++) { const k = cnt[l * 2]! + cnt[l * 2 + 1]!; tris += k * (m.lods[l] ?? m.fine!).tris; if (view === 0) inst += k; }

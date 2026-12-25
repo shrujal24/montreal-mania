@@ -3,6 +3,7 @@ import * as pc from 'playcanvas';
 import { computeAhead } from '../render/ahead.ts';
 import { floatMaps } from '../render/floatmap.ts';
 import { preprocessOnce } from '../render/preprocess.ts';
+import { decideEasy } from '../shared/easy.ts';
 import { sweep } from '../shared/room.ts';
 
 export class NoWebGpu extends Error {}
@@ -18,7 +19,7 @@ export async function createEngine(canvas: HTMLCanvasElement, maxPixels: number)
   const asked = (navigator as { gpu?: GPU }).gpu?.requestAdapter({ powerPreference: 'high-performance' }); sweep(); // after a reload the answer takes 50 to 200 ms: the chip has to let go of the old page's pictures first
   const adapter = await asked, info = adapter?.info;
   if (!adapter) throw new NoWebGpu('This browser has no WebGPU adapter');
-  preprocessOnce();
+  decideEasy(info?.vendor ?? '', `${info?.architecture ?? ''} ${info?.description ?? ''}`); preprocessOnce();
   const device = await pc.createGraphicsDevice(canvas, { deviceTypes: [pc.DEVICETYPE_WEBGPU], antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' } as any);
   if (!(device as any).isWebGPU) throw new NoWebGpu('PlayCanvas could not create a WebGPU device');
   floatMaps(device); setResolution(device, maxPixels); const compiled = computeAhead(device);

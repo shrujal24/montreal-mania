@@ -29,7 +29,7 @@ const NATIVE = 4, SCREEN = 8.4e6;
 interface Preset { min: number; max: number; start: number; /** Follow a fast screen all the way instead of settling for a steady 60. */ race?: boolean }
 /** Phones and tablets stay on the lower rungs: above, the pictures the renderer works in would need more memory than such a device gives a page. */
 const SMALL: Record<QualityId, Preset> = { auto: { min: 0, max: 3, start: 0 }, performance: { min: 0, max: 1, start: 0 }, balanced: { min: 0, max: 3, start: 1 }, ultra: { min: 0, max: 4, start: 3 } };
-const PRESETS: Record<QualityId, Preset> = LEAN ? SMALL : { /* light on purpose: a laptop keeps its fans quiet, and whoever wants more picks Ultra in the menu */ auto: { min: 0, max: 6, start: 3 }, performance: { min: 0, max: 5, start: 4, race: true }, balanced: { min: 0, max: 6, start: 6 }, ultra: { min: 5, max: 10, start: 9 } };
+const PRESETS: Record<QualityId, Preset> = LEAN ? SMALL : { /* light on purpose: a laptop keeps its fans quiet, and whoever wants more picks Ultra in the menu */ auto: { min: 1, max: 6, start: 3 }, performance: { min: 0, max: 5, start: 4, race: true }, balanced: { min: 0, max: 6, start: 6 }, ultra: { min: 5, max: 10, start: 9 } };
 /** Below 60 frames a second everything gives way; to follow a faster screen the picture only gets a little softer. */
 const FLOOR = 1000 / 60;
 /** Seconds between two tries of the full rate: after a failure this long, then twice as long each time, so that nobody sees the picture go to and fro. */
@@ -45,7 +45,7 @@ const YOUNG = 3, EARLY = 30;
 /** First guess for a graphics chip, by what the browser tells about it. */
 export function guess(vendor: string, kind: string, small: boolean): number {
   const v = vendor.toLowerCase(), k = kind.toLowerCase(); if (small || /arm|qualcomm|img|samsung|mali|adreno/.test(v)) return 3;
-  if (/software|swiftshader|basic|llvm/.test(k + v)) return 0; if (/intel/.test(v)) return /arc|xe-?(hpg|2)/.test(k) ? 6 : 3; if (/nvidia/.test(v)) return /maxwell|kepler|pascal/.test(k) ? 6 : 8; if (/amd|ati/.test(v)) return /rdna-?[234]/.test(k) ? 7 : 4; return 7;
+  if (/software|swiftshader|basic|llvm/.test(k + v)) return 0; if (/intel/.test(v)) return /arc|xe-?(hpg|2)/.test(k) ? 6 : 2; if (/nvidia/.test(v)) return /maxwell|kepler|pascal/.test(k) ? 6 : 8; if (/amd|ati/.test(v)) return /rdna-?[234]/.test(k) ? 7 : 4; return 7;
 }
 
 export class Quality {
@@ -112,9 +112,13 @@ export class Quality {
 
     const bad = (this.late > TROUBLE && !(this.ema > 0 && this.ema < goal * IDLE)) || this.ema > goal * HIGH, behind = (this.slip > TROUBLE && !(this.ema > 0 && this.ema < target * IDLE)) || this.ema > target * HIGH;
     if (bad || behind) {
-      if (cpu > target * 0.6) return this.full ? this.leave(2) : false; // fewer pixels do not help a busy processor
+      if (cpu > target * 0.6) { // fewer pixels do not help a busy processor, but an even 30 does: pictures that come after 40 ms, then 55, then 38 look worse than that
+        if (this.full) return this.leave(2); if (!bad || this.easy || this.spared || this.mean < FLOOR * 1.4 || (this.stuck += dt) < 2) return false;
+        this.easy = true; this.stuck = 0; this.easyAt = this.clock + this.easyWait; this.easyWait = Math.min(900, this.easyWait * 2); this.until.fill(0); return this.pace(Math.max(2, Math.round(33.4 / this.period)));
+      }
       if (this.full && this.step <= this.soft) return this.leave(2); // rather an even 60 with the better picture
       const least = this.full ? this.soft : bad || p.race ? p.min : Math.max(p.min, Math.min(p.start, this.first) - 1); if (this.step <= least) {
+        if (this.easy && bad) { if ((this.stuck += dt) > 5) { this.easy = false; this.stuck = -60; return this.pace(1); } return false; } // (not even 30: then every picture as soon as it is ready)
         if (!bad || this.easy || this.spared || this.mean < FLOOR * 1.12 || (this.stuck += dt) < 4) return false;
         this.easy = true; this.stuck = 0; this.easyAt = this.clock + this.easyWait; this.easyWait = Math.min(900, this.easyWait * 2); this.until.fill(0); return this.pace(Math.max(2, Math.round(33.4 / this.period)));
       }

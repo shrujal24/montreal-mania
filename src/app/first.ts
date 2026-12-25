@@ -8,6 +8,7 @@ import { fetchBundles, nearly } from '../shared/bundle.ts';
 import { hold } from '../shared/line.ts';
 import { DOWNTOWN } from '../shared/sheets.ts';
 import { LAND_PATH } from '../shared/rise.ts';
+import { CRATES, isBaked } from './baked.ts';
 import { ALL_YARDS } from '../world/yards.ts';
 
 /** How the workers of a computer are called, see app/jobs.ts. */ const COMPUTER = '?device=computer'; /** The painted walls of Kensington Market. */ const MARKET = DOWNTOWN ? ['/data/murals.json', '/data/market-art.json'] : [];
@@ -28,7 +29,8 @@ export const FIRST: readonly (readonly [path: string, more?: string])[] = [
  * come last, asked for by their worker while there is still a moment's worth of pictures to come.
  */
 export function fetchFirst(): void {
-  let missing = FIRST.length, soon!: () => void; const almost = new Promise<void>((ok) => { soon = ok; });
-  const get = (list: typeof FIRST): Promise<unknown> => Promise.allSettled(list.map(async ([p, more = '']) => { try { await askAhead((packedOf(p) ?? at(p)).split('#')[0] + more); } finally { if (--missing <= 4) soon(); } })), plan = get(FIRST.slice(0, SOONER)), map = plan.then(() => get(FIRST.slice(SOONER)));
+  const all = CRATES.every(isBaked) ? [...FIRST.slice(0, SOONER), ['/workers/crate.js'] as const, ...FIRST.slice(SOONER).filter(([p]) => p !== '/workers/site.js')] : FIRST; // (see app/baked.ts; the crates themselves are asked for by those who open them, and can stop when the line is slow)
+  let missing = all.length, soon!: () => void; const almost = new Promise<void>((ok) => { soon = ok; });
+  const get = (list: typeof FIRST): Promise<unknown> => Promise.allSettled(list.map(async ([p, more = '']) => { try { await askAhead((packedOf(p) ?? at(p)).split('#')[0] + more); } finally { if (--missing <= 4) soon(); } })), plan = get(all.slice(0, SOONER)), map = plan.then(() => get(all.slice(SOONER)));
   fetchBundles(PICTURES, almost); hold(plan, map, nearly(PICTURES, 1.5e6));
 }

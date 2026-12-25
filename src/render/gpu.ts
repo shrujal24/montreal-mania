@@ -2,6 +2,7 @@
 import { rest } from '../shared/breathe.ts';
 import * as pc from 'playcanvas';
 import { LEAN } from '../shared/device.ts';
+import { named } from './ahead.ts';
 
 export type ParamValue = pc.Texture | pc.TextureView | pc.StorageBuffer | number | number[] | Float32Array | Uint32Array | Int32Array;
 
@@ -31,7 +32,7 @@ export class Kernel {
     const cdefines = new Map<string, string>();
     for (const k in defines) if (defines[k] !== false) cdefines.set(k, defines[k] === true ? '' : String(defines[k]));
     const shader = new pc.Shader(device, { name, shaderLanguage: pc.SHADERLANGUAGE_WGSL, cshader: assemble(code), cdefines } as any);
-    this.compute = new pc.Compute(device, shader, name);
+    this.compute = named(name, () => new pc.Compute(device, shader, name));
   }
   set(p: Record<string, ParamValue>): this {
     for (const k in p) this.compute.setParameter(k, p[k] as any);

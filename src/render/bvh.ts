@@ -24,9 +24,10 @@ export class PrimList {
 /** A list again, out of its used part; `ids`: other numbers for the materials in it. Works on `f` itself. */
 export function primsOf(f: Float32Array<ArrayBuffer>, ids: Uint16Array): PrimList {
   const list = new PrimList(), u = (list.u = new Uint32Array(f.buffer)); list.f = f; list.n = f.length / 12;
-  for (let i = 3; i < u.length; i += 12) if (((u[i]! >> 1) & 7) === PrimKind.Mesh) u[i] = primFlags((u[i]! & 1) === 1, PrimKind.Mesh, ids[u[i]! >>> 4]!);
-  return list;
+  renamed(u, ids); return list;
 }
+/** Gives what models are made of the numbers it has here. */
+export function renamed(u: Uint32Array, ids: Uint16Array): void { for (let i = 3; i < u.length; i += 12) if (((u[i]! >> 1) & 7) === PrimKind.Mesh) u[i] = primFlags((u[i]! & 1) === 1, PrimKind.Mesh, ids[u[i]! >>> 4]!); }
 
 const BINS = 16, LEAF = 4;
 
