@@ -1,13 +1,6 @@
-// Settings for Cloudflare (Workers with static assets, no program of its own). What to do: docs/guide.md, "Hosting".
+// Settings for Cloudflare Pages: plain files, no program of its own. What to do: docs/guide.md, "Hosting". The address is https://montreal-mania.pages.dev
 {
-  // must be the name of the project in the dashboard, or its build stops
   "name": "montreal-mania",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./dist",
-    "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
-  },
-  // the free address montreal-mania.<your account>.workers.dev; no domain of our own
-  "workers_dev": true
+  "pages_build_output_dir": "./dist"
 }
