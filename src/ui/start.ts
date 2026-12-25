@@ -5,10 +5,10 @@ import { el, svg } from './dom.ts';
 import { WORDMARK } from './wordmark.ts';
 
 /** Who drew the map that this city was made from. */
-const CREDIT = 'The city is made from map data © OpenStreetMap contributors (ODbL). Contains information licensed under the Open Government Licences – Toronto, Ontario and Canada, and modified Copernicus Sentinel data 2025/2026.';
+const CREDIT = 'The city is made from map data © OpenStreetMap contributors (ODbL) and open data of the City of Montréal (CC BY 4.0): the 3-D model of its buildings, streets, trees and addresses; bike stations: BIXI Montréal. Ground heights: HRDEM, Natural Resources Canada (Open Government Licence – Canada).';
 function instead(matter: string, ...body: Node[]): HTMLElement {
-  const picture = el('img', 'th-still', { alt: 'The city from the harbour', src: at('/assets/places/toronto.avif') }); picture.addEventListener('error', () => picture.remove());
-  return el('section', 'th-none', { role: 'alert' }, picture, el('div', 'th-none-body', null, el('h1', 'th-brand', { 'aria-label': 'Toronto' }, svg(WORDMARK)), el('h2', '', null, matter), ...body, el('p', 'th-none-credit', null, CREDIT)));
+  const picture = el('img', 'th-still', { alt: 'The city from the river', src: at('/assets/places/montreal.avif') }); picture.addEventListener('error', () => picture.remove());
+  return el('section', 'th-none', { role: 'alert' }, picture, el('div', 'th-none-body', null, el('h1', 'th-brand', { 'aria-label': 'Montréal' }, svg(WORDMARK)), el('h2', '', null, matter), ...body, el('p', 'th-none-credit', null, CREDIT)));
 }
 
 /** Which browsers can draw the city on this kind of device, in one sentence. (Where WebGPU is on without anybody's doing: github.com/gpuweb/gpuweb/wiki/Implementation-Status, December 2026) */

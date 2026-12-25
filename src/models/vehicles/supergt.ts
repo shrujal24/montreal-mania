@@ -74,7 +74,7 @@ const GT_LOOK: Look = {
  * Brake calipers, seen between the spokes. They stand still while the wheel turns round them. At the front they sit on top of the disc, where steering hardly
  * moves the wheel sideways: further back the spokes would sweep through them.
  */
-function calipers(g: Geo, b: Body, f: WheelStyle, r: WheelStyle, trackR: number, mat: number): void {
+export function calipers(g: Geo, b: Body, f: WheelStyle, r: WheelStyle, trackR: number, mat: number): void {
   if (b.lod || FINE.on) return; const { d } = b;
   pair(g, (q) => {
     for (const [z, x, w, mid] of [[d.zF, d.track, f, Math.PI / 2 - 0.25], [d.zR, trackR, r, Math.PI - 0.35]] as const) {
@@ -85,7 +85,7 @@ function calipers(g: Geo, b: Body, f: WheelStyle, r: WheelStyle, trackR: number,
   });
 }
 /** What sticks out at the back: pipes, and the fins under the bumper that hold the air to the road. */
-function behind(g: Geo, b: Body, o: { pipes: [x: number, y: number][]; r: number; fins: number[]; y: V2 }): void {
+export function behind(g: Geo, b: Body, o: { pipes: [x: number, y: number][]; r: number; fins: number[]; y: V2 }): void {
   if (b.lod === 2) return; const near = !b.lod, at = (x: number, y: number) => b.s.face(x, y, true).p[2];
   pair(g, (q) => {
     for (const [x, y] of o.pipes) if (FINE.on) pipe(q, [x, y, at(x, y) + 0.03], [o.r, o.r], { slant: -0.006 }); else { const z = at(x, y), n = near ? 14 : 6; q.use(VM.chrome).cylinder([x, y, z - 0.1], [x, y, z + 0.025], o.r, o.r, n, false); if (near) q.use(VM.chrome).cylinder([x, y, z + 0.025], [x, y, z + 0.024], o.r, o.r * 0.84, n, false); q.use(VM.gap).disc([x, y, z + (near ? 0.02 : 0.026)], [0, 0, 1], o.r * (near ? 0.86 : 0.8), n); }

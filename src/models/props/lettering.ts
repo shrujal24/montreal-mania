@@ -1,5 +1,6 @@
 /** Stroke lettering and invented posters, drawn as geometry in the local XY plane facing +Z. */
 import type { V2 } from '../../core/geo.ts';
+import { fr } from '../../shared/french.ts';
 import type { Kit } from './kit.ts';
 import { P } from './mats.ts';
 
@@ -15,6 +16,7 @@ const advance = (c: string): number => (c === ' ' ? 3 : c === 'I' || c === "'" |
 export interface TextOpts { /** Stroke width in grid units (cap height = 6). */ weight?: number; z?: number; align?: 'l' | 'c' | 'r'; /** Horizontal squeeze. */ narrow?: number; /** Keep letters at street distance too. */ keep?: boolean }
 /** Capital letters of cap height h with the baseline at y. Further away each word becomes a bar. */
 export function text(k: Kit, s: string, x: number, y: number, h: number, o: TextOpts = {}): void {
+  const own = fr(s); s = own === s ? s : own.normalize('NFD').replace(/\p{M}/gu, ''); // (these strokes have no accents)
   const u = h / 6, n = u * (o.narrow ?? 0.82), w = (o.weight ?? 1.05) * u, z = o.z ?? 0, gap = Math.max(0, (o.weight ?? 1.05) - 1.05) * 1.1, W = ([...s].reduce((q, c) => q + advance(c) + gap, 0) - 1.7 - gap) * n;
   let q = x - (o.align === 'c' ? W / 2 : o.align === 'r' ? W : 0);
   if (!k.near && !(o.keep && k.mid)) { if (!k.mid && h < 0.1) return; for (const word of s.split(' ')) { const l = [...word].reduce((a, c) => a + advance(c) + gap, 0) * n; k.rect(q, y + h * 0.12, l - 1.7 * n, h * 0.76, z); q += l + advance(' ') * n; } return; }

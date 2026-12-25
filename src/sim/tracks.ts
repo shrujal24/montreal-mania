@@ -6,7 +6,7 @@
 import type { StreetsFile } from '../shared/city-types.ts';
 import { WAYS_END } from '../shared/geo-ref.ts';
 import { RAIL_H, diveAt } from '../shared/rail.ts';
-import { DOWNTOWN, LAND_FINE } from '../shared/sheets.ts';
+import { DOWNTOWN, RAIL_FINE } from '../shared/sheets.ts';
 import { FAR_IN, FAR_NORTH, FAR_OUT, LINES, type RailLine, type RailRoute } from './rail-lines.ts';
 import { Guide, SERVICES, mendTracks } from './services.ts';
 import { boundsOf, hypot, polyLength, relax, resample, smooth, within, wrap } from './util.ts';
@@ -248,7 +248,7 @@ export function railRoutes(s: StreetsFile): RailRoute[] {
       const away = line.via[line.via.length - 1]![0] > 1000, { F, run, f: g } = shore[away ? 0 : 1]!, f = g.slice(), e = away ? m - 1 : 0, dz = p[e * 2 + 1]! - f[1]!, y: number[] = []; for (let i = 0, k = 0; i < f.length; i += 2) { const s1 = (i / 2 / (f.length / 2 - 1)) * run[run.length - 1]!; while (k < run.length - 2 && run[k + 1]! < s1) k++; y.push(F[k * 3 + 2]! + (F[k * 3 + 5]! - F[k * 3 + 2]!) * Math.min(1, (s1 - run[k]!) / (run[k + 1]! - run[k]! || 1)) - RAIL_H); f[i + 1]! += dz * (1 - smooth(0, 60, i / 2)); }
       if (away) { p = [...p.slice(0, -2), ...f]; up.pop(); up.push(...y); } else { const b: number[] = []; for (let i = f.length - 2; i > 0; i -= 2) b.push(f[i]!, f[i + 1]!); p = [...b, ...p]; up.unshift(...y.slice(1).reverse()); }
     }
-    if (LAND_FINE) for (const last of [false, true]) { // the same in the north-west, where the height is that of `farBed`
+    if (RAIL_FINE) for (const last of [false, true]) { // the same in the north-west, where the height is that of `farBed`
       const e = last ? p.length - 2 : 0, f = FAR_NORTH.find((q) => hypot(q[0]! - p[e]!, q[1]! - p[e + 1]!) < 1.5); if (!f) continue; const g = resample(f.slice(), 1), k = g.length / 2 - 1;
       if (last) { p = [...p, ...g.slice(2)]; for (let i = 0; i < k; i++) up.push(0); } else { const b: number[] = []; for (let i = g.length - 2; i > 0; i -= 2) b.push(g[i]!, g[i + 1]!); p = [...b, ...p]; up.unshift(...b.slice(k).fill(0)); }
     }

@@ -22,7 +22,7 @@ const COATS: Coat[] = [
 ];
 
 const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? undefined : process.argv[i + 1]; }, slash = (s: string) => s.replace(/\/?$/, '/'), first = process.argv[2];
-const dir = slash(first && !first.startsWith('--') ? first : new URL('../../public/assets/people/', import.meta.url).pathname), base = slash(arg('base') ?? dir), only = arg('only')?.split(','), S = 1024, N = S * S;
+const dir = slash(first && !first.startsWith('--') ? first : Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url))), base = slash(arg('base') ?? dir), only = arg('only')?.split(','), S = 1024, N = S * S;
 const m = (await Bun.file(`${dir}people.json`).json()) as PeopleManifest, raw = (await Bun.file(`${base}people.json`).json()) as PeopleManifest, bones = (r: RegExp) => new Set(m.boneNames.flatMap((n, i) => (r.test(n) ? [i] : [])));
 const SKULL = bones(/^(head|jaw)/), ARM = bones(/^(upperArm|forearm)/), HAND = bones(/^(hand|thumb|index|fingers|phone)/), KNIT: C3 = [0.035, 0.035, 0.037], ZIP: C3 = [0.02, 0.02, 0.022];
 

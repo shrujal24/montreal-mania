@@ -24,6 +24,11 @@ export interface Around {
 const NONE: Field = [90000, 90000, 2, 4, 4];
 
 export const AROUNDS: Record<SheetId, Around> = {
+  /** The river in the south, the mountain in the north-west, city in the west, the north and the east. */
+  montreal: {
+    wide: [-7200, -7200, 8, 1800, 1800], fine: NONE, plan: [-4480, -4480, 2.5, 3712, 3200], boxes: [-4600, -4600, 6.4, -7000, -7000, 4.4], far: [-6540, -6540, 6540, 6540], reach: 8000, bare: null,
+    trees: [-4400, -4400, 4760, 3400], strand: 2600, own: [-6990, 600, 6990, 6100], shore: [-1700, 560, 4, 960, 480], lake: [-7000, 200, 20, 700, 330], skyline: [-1700, 200, 50, 80, 40], quays: 1160,
+  },
   downtown: {
     wide: [-7200, -7200, 8, 1800, 1552], fine: [-2600, 1040, 2, 2300, 1360], plan: [-4480, -4480, 2.5, 3456, 2560], boxes: [-4600, -4600, 7, -7000, -7000, 4.5], far: [-6540, -6540, 6540, 2600], reach: 7600, bare: null,
     trees: [-5200, -3600, 5600, 4600], strand: 1000, own: [-7000, -1400, 7000, 9000], shore: [-3940, 520, 2.5, 2048, 256], lake: [-3400, 400, 12.5, 512, 288], skyline: [-3960, 560, 25, 207, 40], quays: 960,

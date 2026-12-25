@@ -7,7 +7,7 @@
 import type { BuildingRec } from '../../src/shared/city-types.ts';
 import { BRIDGE, ROUND } from '../../src/models/landmarks/parade.ts';
 
-const FILE = new URL('../../public/data/buildings.json', import.meta.url).pathname, check = process.argv.includes('--check'), text = await Bun.file(FILE).text(), file = JSON.parse(text) as { buildings: BuildingRec[] }, all = file.buildings;
+const FILE = Bun.fileURLToPath(new URL('../../public/data/buildings.json', import.meta.url)), check = process.argv.includes('--check'), text = await Bun.file(FILE).text(), file = JSON.parse(text) as { buildings: BuildingRec[] }, all = file.buildings;
 if (JSON.stringify(file) !== text.trim()) console.log('note: the file is written in another way than JSON.stringify does');
 const said: string[] = [], only = (what: string, l: BuildingRec[]): BuildingRec[] => { if (l.length !== 1) console.log(`${what} was found ${l.length} times`); return l; };
 for (const b of only('the bridge', all.filter((q) => q.osm === 'w115685714' && (q.y0 === BRIDGE.y0 || (q.y0 === 0 && Math.abs(q.y1 - 8.57) < 0.05))))) if (b.y0 === 0) { Object.assign(b, { ...BRIDGE, tier: 1, balcony: 0 }); said.push('the SkyBridge hangs between its towers'); }

@@ -28,6 +28,8 @@ import { clockDigits, clockText, degrees, meridiem, minuteOf, WEATHER_LABEL } fr
 import type { Target } from './gazetteer.ts';
 import css from './hud.css' with { type: 'text' };
 import { ICON } from './icons.ts';
+import { Opening } from './opening.ts';
+import { WORDMARK } from './wordmark.ts';
 import { PadHands, type PadHooks } from './padhands.ts';
 import { Panel, type Page, type Press } from './panel.ts';
 import { fetchParks } from './parks.ts';
@@ -63,11 +65,9 @@ const LINGER = 6000;
 /** What R steps through: more and more rain, or snow in winter, then clear again. */
 const WET: readonly WeatherKind[] = ['clear', 'drizzle', 'rain', 'storm'], WHITE: readonly WeatherKind[] = ['clear', 'flurries', 'snow', 'blizzard'];
 
-/** Both data files credit the same two sources in their own words; say it once. The ground between the houses (public/data/yards.bin) adds two more. */
-function creditLine(all: string): string {
-  const osm = all.includes('OpenStreetMap') ? 'Map data © OpenStreetMap contributors (ODbL).' : '', city = all.includes('Open Government Licence') ? 'Contains information licensed under the Open Government Licences – Toronto, Ontario and Canada, and modified Copernicus Sentinel data 2025/2026.' : '';
-  return osm || city ? `${osm} ${city}`.trim() : all.trim();
-}
+/** Who made the data. start.ts says the same where the city cannot be shown. */
+const DATA = 'The city is made from map data © OpenStreetMap contributors (ODbL) and open data of the City of Montréal (CC BY 4.0): the 3-D model of its buildings, streets, trees and addresses. Bike stations: BIXI Montréal. Ground heights: HRDEM, Natural Resources Canada (Open Government Licence – Canada).';
+function creditLine(all: string): string { return all.includes('OpenStreetMap') ? DATA : all.trim(); }
 
 let fontsReady: Promise<unknown> | null = null;
 /** An empty page in our dress. Whatever stood there before is gone, the drawing in index.html included. */
@@ -110,7 +110,7 @@ class Interface implements Hud {
   /** The running city; until it is there only the start screen and the list of controls work. */ private api!: SimApi; private joined = false;
   private readonly sign = new Sign();
   private readonly gauge = new Gauge(); private readonly dial = new Dial(); /** What fingers get instead of the two. */ private readonly compass = new Compass(() => this.go('map'));
-  readonly atlas: Atlas;
+  readonly atlas: Atlas; /** SJ Studios and the start buttons, over the page with the map. */ private readonly opening: Opening; private readonly fOpening: Flag;
   private readonly controls: Controls;
   private panel!: Panel;
   private thumbs!: Thumbs; private pads!: PadHands;
@@ -130,10 +130,12 @@ class Interface implements Hud {
   constructor(private readonly host: HTMLElement, places: readonly Place[], asked: Stand | null, map: HudMapData | Promise<HudMapData>, fov: () => number, beyond: readonly Place[], private atOnce: boolean) {
     const back = () => this.go('none'); this.controls = new Controls(back, places.some((p) => (p as Stand).deck));
     this.atlas = new Atlas(places, { start: () => this.enter(), go: (t) => this.travel(t), close: back, controls: () => this.go('help'), sky: () => this.go('panel', true, 'world'), tell: (t) => { this.atOnce = false; this.tell.textContent = t; }, cross: (area, place) => { if (this.joined) this.api.cross(area, place); else openArea(area, place?.id); } }, asked, fov, beyond);
+    this.opening = new Opening({ enter: () => { this.fOpening.set(false); this.atlas.begin(); if (!this.inside) this.atlas.root.focus({ preventScroll: true }); }, map: () => { this.fOpening.set(false); this.atlas.root.focus({ preventScroll: true }); }, controls: () => this.go('help'), fly: (on) => { if (this.joined) this.api.setMode(on ? 'tour' : 'walk'); }, word: svg(WORDMARK) }); this.fOpening = new Flag(host, 'has-opening');
+    if (!asked && !atOnce) { const back = el('button', 'th-plain th-back', { type: 'button' }, svg(ICON.back), 'Start screen'); back.addEventListener('click', () => this.home()); this.atlas.root.append(back); }
     this.hintBox = el('div', 'th-hintbox', null, el('div', 'th-toast', null, this.hint.node, el('span', 'th-flykeys', null, ...[['E', 'up'], ['Q', 'down'], ['F', 'land']].map(([k, t]) => el('span', '', null, el('kbd', '', null, k), t))))); this.fFly = new Flag(this.hintBox, 'is-fly');
     const tool = (icon: string, t: string, k: string, to: Over) => { const b = el('button', '', { type: 'button', 'aria-keyshortcuts': k }, svg(icon), el('span', '', null, t), el('kbd', '', { 'aria-hidden': 'true' }, k)); b.addEventListener('click', (e) => { e.stopPropagation(); this.go(to); }); return b; };
     this.bar = el('nav', 'th-corner k-keys', { 'aria-label': 'Menu' }, tool(ICON.menu, 'Menu', 'Tab', 'panel'));
-    this.street.append(this.sign.root, this.dial.root, this.compass.root, this.counter, this.bar, this.gauge.root, this.hintBox, this.firstBox, this.askBox); host.append(this.street, this.atlas.root, this.upper, this.controls.root, this.tell, new Turn(this.off.signal, () => { this.resized = true; }).root, pocketNotice() ?? '');
+    this.street.append(this.sign.root, this.dial.root, this.compass.root, this.counter, this.bar, this.gauge.root, this.hintBox, this.firstBox, this.askBox); host.append(this.street, this.atlas.root, this.opening.root, this.upper, this.controls.root, this.tell, new Turn(this.off.signal, () => { this.resized = true; }).root, pocketNotice() ?? '');
     const flag = (c: string) => new Flag(host, c);
     this.fNight = flag('is-night'); this.fQuiet = flag('is-quiet'); this.fOver = flag('has-over'); this.fPhoto = flag('is-photo'); this.fHidden = flag('is-hidden'); this.fIn = flag('is-in'); this.fHint = flag('has-hint'); this.fTouch = flag('is-touch'); this.fLoose = flag('is-loose'); this.fFirst = flag('is-first'); this.fAsk = flag('has-prompt'); this.fCount = flag('has-fps'); this.fCount.set(recall('to.fps') === '1');
     this.fTouch.set(host.classList.contains('is-touch')); host.classList.toggle('is-new', this.newcomer); this.night(dark()); this.host.dataset.over = 'none'; this.bar.inert = true;
@@ -141,7 +143,7 @@ class Interface implements Hud {
     const { signal } = this.off; window.addEventListener('resize', () => { this.resized = true; }, { signal });
     // a phone that is turned end for end keeps its size, but the notch changes sides, a moment later
     screen.orientation?.addEventListener?.('change', () => { this.resized = true; setTimeout(() => { this.resized = true; }, 400); }, { signal }); window.addEventListener('keydown', (e) => this.key(e), { capture: true, signal });
-    void fontsReady?.then(() => { this.resized = true; }); void this.load(map); this.measure();
+    void fontsReady?.then(() => { this.resized = true; }); void this.load(map); this.measure(); if (!asked && !atOnce) this.home(true);
     // the app may be too busy building to draw frames yet, or not be there at all: keep the plan and the progress moving until it does
     const tick = () => { if (this.inside || signal.aborted) return; if (!this.joined || performance.now() - this.last > 80) this.frame(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   }
@@ -171,6 +173,9 @@ class Interface implements Hud {
     } catch (err) { console.warn('[hud] the map data could not be read', err); this.atlas.setLost(); this.dial.setMini(false); }
   }
 
+  /** The start buttons, over the page with the map; `first` with the title of the studio before them. */
+  private home(first = false): void { if (this.inside) return; this.atlas.aside(); this.fOpening.set(true); this.opening.show(first); }
+
   /** Leave the page for good. The app may go on calling `frame`. */
   close(): void { this.off.abort(); this.host.remove(); }
 
@@ -182,7 +187,7 @@ class Interface implements Hud {
     this.pads.frame(); const s = this.api.state, env = s.env, touch = s.touch.on; if (this.fTouch.set(touch)) this.resized = true;
     if (this.resized) this.measure();
     if (!this.inside) {
-      this.atlas.frame(dt, s, this.over === 'help' || (this.over === 'panel' && !this.wide)); if (s.ready && (s.locked || (this.atOnce && this.over === 'none'))) this.enter(true); // the app let itself in, or everything was said before
+      this.opening.frame(s); this.atlas.frame(dt, s, this.opening.open || this.over === 'help' || (this.over === 'panel' && !this.wide)); if (s.ready && (s.locked || (this.atOnce && this.over === 'none'))) this.enter(true); // the app let itself in, or everything was said before
     } else {
       if (this.fNight.value ? env.night < 0.42 : env.night > 0.58) this.night(!this.fNight.value); if (this.over === 'map') this.atlas.frame(dt, s, false);
     }
@@ -306,8 +311,8 @@ class Interface implements Hud {
   // --- for a controller ---------------------------------------------------------------------------------------------
   readonly remote: Remote = {
     now: () => ({ over: this.over, inside: this.inside, hidden: this.fHidden.value }), go: (to, page) => this.go(to, true, page), press: (key) => this.key(new KeyboardEvent('keydown', { key })),
-    key: (e) => { const o = this.over, a = e.key === 'Enter' ? { key: ' ', shiftKey: e.shiftKey, repeat: e.repeat } : e; if (o === 'panel') return this.panel.key(a); if (o === 'map' || (!this.inside && o === 'none')) return this.atlas.key(new KeyboardEvent('keydown', { key: e.key, shiftKey: e.shiftKey, repeat: e.repeat })); return false; },
-    walk: (key) => { if (this.over === 'panel') this.panel.key({ key, shiftKey: false, repeat: false }); }, page: (d) => { if (this.over === 'panel') this.panel.page(d); }, enter: () => { if (!this.inside) this.atlas.begin(); },
+    key: (e) => { const o = this.over, a = e.key === 'Enter' ? { key: ' ', shiftKey: e.shiftKey, repeat: e.repeat } : e; if (o === 'panel') return this.panel.key(a); if (this.opening.open && o === 'none') return this.opening.key(e); if (o === 'map' || (!this.inside && o === 'none')) return this.atlas.key(new KeyboardEvent('keydown', { key: e.key, shiftKey: e.shiftKey, repeat: e.repeat })); return false; },
+    walk: (key) => { if (this.over === 'panel') this.panel.key({ key, shiftKey: false, repeat: false }); }, page: (d) => { if (this.over === 'panel') this.panel.page(d); }, enter: () => { if (this.opening.open) this.opening.enter(); else if (!this.inside) this.atlas.begin(); },
     map: { move: (dx, dy, k) => this.atlas.hand.move(dx, dy, k), aim: () => this.atlas.hand.aim(), press: () => this.atlas.hand.press(), step: (d) => this.atlas.hand.step(d), any: () => this.atlas.hand.any() }, set: () => this.atlas.set,
     photo: (on) => { if (!this.inside || on === this.photo) return; if (on) this.go('none', false); this.api.setPhoto(on); }, shoot: () => { if (this.photo) this.shoot(); }, hide: (on) => { if (on) this.go('none'); this.hide(on); },
     sheet: { step: (d) => this.controls.hand.step(d), scroll: (dy) => this.controls.hand.scroll(dy) },
@@ -320,6 +325,7 @@ class Interface implements Hud {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (!this.inside) {
       if (k === '?') { this.go(this.over === 'help' ? 'none' : 'help'); return; } if (this.over !== 'none') { if (k === 'Escape' || (k === 'Tab' && this.over === 'panel')) { e.preventDefault(); this.go('none'); } else if (this.over === 'panel' && this.panel.key(e)) e.preventDefault(); return; }
+      if (this.opening.open) { if (this.opening.key(e)) e.preventDefault(); return; }
       if (this.atlas.key(e)) { e.preventDefault(); return; } if (/^Key[WASD]$/.test(e.code) && !e.repeat && this.joined && this.api.state.ready) this.enter(); return; // whoever starts walking is inside
     }
     const s = this.api.state; if ((this.over === 'panel' && this.panel.key(e)) || (this.over === 'map' && this.atlas.key(e))) { e.preventDefault(); return; }

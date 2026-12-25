@@ -7,6 +7,8 @@
  * Writes roadsigns.json, and puts the posts into the furniture of streets.json (in place of the ones it put there before), so that walkers, dogs
  * and everything that is placed later know about them. Signals lose an arm that would hang over the pavement. House numbers are the City's address points.
  */
+import { FRENCH } from '../../src/shared/french.ts';
+import { SHEET } from '../../src/shared/sheets.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rng } from '../../src/core/geo.ts';
@@ -43,7 +45,7 @@ let arms0 = 0; for (const q of streets.signals) { const [x, z, yaw, , , arm = 2]
 // ---- house numbers ------------------------------------------------------------------------------------------------------------------------
 // the City's address points, the same list that gives the shops their numbers
 const homes = new Map(readFileSync(listFor(join(ROOT, 'tools/data/shops-doors')), 'utf8').split('\n').filter((l) => l && l[0] !== '#').map((l) => { const [street, rest] = l.split('\t') as [string, string]; return [street, [...rest.matchAll(/(\d+)[^: ]*:(-?\d+),(-?\d+)/g)].map((m) => ({ n: m[1]!, x: Number(m[2]), z: Number(m[3]) }))] as const; }));
-const osm = join(ROOT, 'data/raw/osm/Toronto.osm.pbf'), schools: V2[] = [], calls: MapStop[] = [], lines: Called[] = [];
+const osm = join(ROOT, 'data/raw/osm/Montreal.osm.pbf'), schools: V2[] = [], calls: MapStop[] = [], lines: Called[] = [];
 if (existsSync(osm)) {
   const o = readOsm(osm, [WORLD.minX - 320, WORLD.minZ - 350, WORLD.maxX + 320, WORLD.maxZ + 40], (t, k) => t.amenity === 'school' || t.highway === 'bus_stop' || t.railway === 'tram_stop' || (k === 'r' && t.type === 'route' && linesOf(t).length > 0)), put = (x: number, z: number, t: Record<string, string>): void => { if (t.amenity === 'school' && x > WORLD.minX && x < WORLD.maxX && z > WORLD.minZ && z < WORLD.maxZ) schools.push([x, z]); if (t.highway === 'bus_stop' || t.railway === 'tram_stop') calls.push({ x, z, t }); };
   const mid = (p: number[]): V2 => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]!; z += p[i + 1]!; } return [x / (p.length / 2), z / (p.length / 2)]; };
@@ -105,7 +107,7 @@ function open(x: number, z: number, d: V2, from: number, to: number, y0: number,
 
 // ---- hanging them -----------------------------------------------------------------------------------------------------------------------------
 const art: string[] = [], index = new Map<string, number>(), order = (id: string): number => { let i = index.get(id); if (i === undefined) index.set(id, (i = art.push(id) - 1)); return i; };
-const file: RoadSignsFile = { version: 1, attribution: 'Streets: City of Toronto, Open Government Licence – Toronto. House numbers: City of Toronto, Open Government Licence – Toronto', art, names: [], lamps: [] }, posts: StreetsFile['furniture'] = [], count: Record<string, number> = {}, tally = (k: string): void => { count[k] = (count[k] ?? 0) + 1; };
+const file: RoadSignsFile = { version: 1, attribution: SHEET.id === 'montreal' ? 'Streets and house numbers: Ville de Montréal, CC BY 4.0, and © OpenStreetMap contributors, ODbL' : 'Streets: City of Toronto, Open Government Licence – Toronto. House numbers: City of Toronto, Open Government Licence – Toronto', art, names: [], lamps: [] }, posts: StreetsFile['furniture'] = [], count: Record<string, number> = {}, tally = (k: string): void => { count[k] = (count[k] ?? 0) + 1; };
 const h2 = (a: number, b: number): number => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 interface Hang { x: number; z: number; own: string; r(y: number): number; y: [number, number]; d: [V2, V2]; cost: number }
@@ -133,8 +135,8 @@ function hang(c: Corner, plan: { acorn: boolean; quarter: string }): boolean {
   if (q.own === 'post') { posts.push([POST, r3(q.x), r3(q.z), r2(R() * 6.28)]); site.claim(q.x, q.z, 0.3); stands(q.x, q.z, 0.04, 0, 3.4); } else if (q.own[0] === 'l') file.lamps.push(Number(q.own.slice(1)));
   arms.forEach((A, i) => {
     const y = q.y[i]!, d = q.d[i]!, r = q.r(y - CURB_H), yaw = yawOf(d[0], d[1]) + (R() - 0.5) * 0.05, B = arms[1 - i]!, side = Math.sign(B.d[0] * -A.d[1] + B.d[1] * A.d[0]) || 1, num = numberAt(A.name, p, A.d, [-A.d[1] * side, A.d[0] * side]), zh = CHINESE[A.name] && q.x < -540 && !plan.acorn ? CHINESE[A.name] : null, s = splitStreet(A.name), width = w[i]!;
-    const name = order(`${plan.acorn ? 'acorn' : 'name'}|${s.main}|${s.type}|${s.dir}|${width}`), top = order(plan.acorn ? `cast|${plan.quarter}|${width}` : zh ? `zh|${zh}|${width}` : `top|${plan.quarter}|${width}`);
-    file.names.push([plan.acorn ? NameForm.Acorn : NameForm.Modern, r3(q.x), r3(y), r3(q.z), r3(yaw), r3(r), width, r3(h), name, top, num]); hung.push([q.x + d[0] * r, q.z + d[1] * r, q.x + d[0] * (r + 0.03 + width), q.z + d[1] * (r + 0.03 + width), y, y + h]); tally(num ? 'with a house number' : 'without a house number'); tally(plan.acorn ? 'acorn signs' : 'modern signs');
+    const name = order(FRENCH ? `plaque|${A.name}|${width}` : `${plan.acorn ? 'acorn' : 'name'}|${s.main}|${s.type}|${s.dir}|${width}`), top = FRENCH ? -1 : order(plan.acorn ? `cast|${plan.quarter}|${width}` : zh ? `zh|${zh}|${width}` : `top|${plan.quarter}|${width}`);
+    file.names.push([plan.acorn ? NameForm.Acorn : NameForm.Modern, r3(q.x), r3(y), r3(q.z), r3(yaw), r3(r), width, r3(h), name, top, FRENCH ? '' : num]); hung.push([q.x + d[0] * r, q.z + d[1] * r, q.x + d[0] * (r + 0.03 + width), q.z + d[1] * (r + 0.03 + width), y, y + h]); tally(num ? 'with a house number' : 'without a house number'); tally(plan.acorn ? 'acorn signs' : 'modern signs');
   });
   tally(how); return true;
 }
@@ -146,7 +148,7 @@ streets.nodes.forEach((node, n) => {
   const big = new Set(armsOf(n).filter((a) => a.big).map((a) => baseName(a.name))).size > 1, want = node.signal ? (big ? 4 : 2) : corners.length > 2 && corners.some((c) => c.arms.some((a) => a.w > 10.5)) ? 2 : 1;
   // the first anywhere, the second across the road from it
   const start = Math.floor(h2(node.x, node.z) * corners.length), list = corners.map((_, i) => corners[(start + i) % corners.length]!); if (list.length === 4) [list[1], list[2]] = [list[2]!, list[1]!];
-  const q = quarterAt(node.x, node.z, corners[0]!.arms[0].name), minor = !corners.some((c) => c.arms.some((a) => a.big)), acorn = h2(node.z, node.x) < q.acorn * (minor ? 1.3 : node.signal ? 0.45 : 0.9); let made = 0;
+  const q = quarterAt(node.x, node.z, corners[0]!.arms[0].name), minor = !corners.some((c) => c.arms.some((a) => a.big)), acorn = !FRENCH && h2(node.z, node.x) < q.acorn * (minor ? 1.3 : node.signal ? 0.45 : 0.9); let made = 0;
   for (const c of list) { if (made >= want) break; const own = quarterAt(c.p[0], c.p[1], c.arms[0].name).id; if (hang(c, { acorn, quarter: own })) made++; }
   if (!made) left.push(`${pair} at ${node.x.toFixed(0)}, ${node.z.toFixed(0)}`); else tally(`${made} of ${want}`);
 });

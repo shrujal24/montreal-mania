@@ -11,7 +11,7 @@ import { lakeside, mild } from '../../src/world/shirtless.ts';
 import { suited } from '../../src/world/wardrobe.ts';
 import { env, load } from '../sim/town.ts';
 
-const args = process.argv.slice(2).filter((a) => !a.startsWith('--')), T = Number(args[0] ?? 10), dir = args[1] ?? new URL('../../public/assets/people/', import.meta.url).pathname, get = globalThis.fetch;
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--')), T = Number(args[0] ?? 10), dir = args[1] ?? Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url)), get = globalThis.fetch;
 globalThis.fetch = (async (u: string) => { if (!String(u).startsWith('/')) return get(u); const f = Bun.file(String(u)); return new Response((await f.exists()) ? await f.arrayBuffer() : null, { status: (await f.exists()) ? 200 : 404 }); }) as unknown as typeof fetch;
 const A = await loadPeople(dir), P = A.people, worn = wornOf(A, (await Bun.file(`${dir.replace(/\/?$/, '/')}wear.json`).json()) as Record<string, Worn>), S = await load();
 const PLACES: [string, number, number][] = [['Queens Quay/Spadina', -1090, 745], ['Queens Quay/York', -60, 740], ['Queens Quay/Parliament', 885, 610]], DRY = { rain: 0, wet: 0 };

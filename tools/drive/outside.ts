@@ -3,7 +3,7 @@
  * bun tools/drive/outside.ts [kinds,|all]: prints for every vehicle how many directions are wrong, and where the worst places are.
  */
 import { ALL, Mesh } from './gaps.ts';
-const src = new URL('../../src/', import.meta.url).pathname, { buildVehicle } = await import(src + 'models/vehicles/index.ts'), { CABINS } = await import(src + 'models/vehicles/kit/cabins.ts'), { cockpit } = await import(src + 'drive/cabins.ts'), { materialTable } = await import(src + 'core/materials.ts');
+const src = Bun.fileURLToPath(new URL('../../src/', import.meta.url)), { buildVehicle } = await import(src + 'models/vehicles/index.ts'), { CABINS } = await import(src + 'models/vehicles/kit/cabins.ts'), { cockpit } = await import(src + 'drive/cabins.ts'), { materialTable } = await import(src + 'core/materials.ts');
 const list = !process.argv[2] || process.argv[2] === 'all' ? [...ALL] : process.argv[2].split(','), mats = materialTable(), STEP = 0.35, LEAST = 0.012; let wrong = 0;
 for (const kind of list) {
   const g = buildVehicle(kind).lods[0]!, c = CABINS[kind]!, H = c.shell[3], eye = [-c.hip[0], Math.min(c.hip[1] + 0.665, H - 0.07), c.hip[2] + 0.02], clear = (t: number): boolean => !!mats[g.mat[g.idx[t]!]!]!.glass, panes = new Mesh(g, (t: number) => !clear(t)), metal = new Mesh(g, clear), room = new Mesh(cockpit(kind)), at = new Map<string, number>(); let n = 0;

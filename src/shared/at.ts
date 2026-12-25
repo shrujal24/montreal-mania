@@ -5,7 +5,7 @@ import { DOWNTOWN, LAND_FINE, LAND_NOW, SHEET } from './sheets.ts';
 /** Where the app's files are: next to the page. So dist/ works in any folder of a server. */
 let page = typeof document === 'undefined' ? '' : document.baseURI;
 /** All of these are baked for one sheet of the map, only the catalogue of paintings is not. Sheets other than downtown have a folder of their own. */
-const BAKED = /^\/data\/(?!art\.)([a-z]+\.(?:json|png|bin))$/;
+const BAKED = /^\/data\/(?!art\.)([a-z]+(?:-\d+)?\.(?:json|png|bin))$/;
 export const dataPath = (path: string): string => (SHEET.folder ? path.replace(BAKED, `/data/${SHEET.folder}$1`) : path);
 /** What a file is called in a finished build: a new content has a new name, so a browser may keep what it has for good. */
 export const marked = (path: string, mark: string): string => `f/${path.replace(/(\.\w+)$/, `.${mark}$1`)}`;

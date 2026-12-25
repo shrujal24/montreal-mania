@@ -118,7 +118,7 @@ export class Ears {
         if (s.flags[i]! & VFLAG.Siren) { const d = Math.hypot(s.x[i]! - f.x, s.z[i]! - f.z); if (d < near) { near = d; this.call.x = s.x[i]!; this.call.z = s.z[i]!; this.callId = s.id[i]!; this.call.kind = FIRE.has(t) ? 'fire' : t === VT.Ambulance ? 'ambulance' : 'police'; f.siren = this.call; } }
         if (t === VT.TramFront) { const id = s.id[i]! >>> 3; best = R2; const from = best; for (along(i); i + 1 < s.count && (s.type[i + 1] === VT.TramMid || s.type[i + 1] === VT.TramRear); ) along(++i); if (best < from) put('streetcar', id, bx, by, bz, bv); continue; }
         if (t === VT.Loco || t === VT.Coach || (t >= VT.CabCar && t <= VT.AirportMid)) { if (rail < 0) rail = i; continue; }
-        if (t > VT.Bus && t !== VT.Police && t !== VT.Ambulance && !FIRE.has(t) && !SPORT.has(t) && t !== VT.Chauffeur && t !== VT.TallHatch && !(ELECTRIC.has(t) && Math.abs(s.speed[i]!) > 7)) continue; // bicycles, boats and aircraft keep quiet, and electric cars until their tyres are heard
+        if (t > VT.Bus && t !== VT.Police && t !== VT.Ambulance && !FIRE.has(t) && !SPORT.has(t) && t !== VT.Chauffeur && t !== VT.TallHatch && t !== VT.Wagon && !(ELECTRIC.has(t) && Math.abs(s.speed[i]!) > 7)) continue; // bicycles, boats and aircraft keep quiet, and electric cars until their tyres are heard
         const id = looksOf(s.id[i]!), v = Math.abs(s.speed[i]!), slot = id % SLOTS; if (v > 0.3) this.moved[slot] = this.t; else if (this.t - this.moved[slot]! > 100) continue;
         const x = s.x[i]!, z = s.z[i]!; if ((x - f.x) ** 2 + (z - f.z) ** 2 < 150 * 150) { put(t === VT.Bus || t === VT.BoxTruck || FIRE.has(t) ? 'bus' : 'car', id, x, s.y[i]!, z, v); if (SPORT.size) out[n - 1]!.sport = SPORT.has(t); }
       }

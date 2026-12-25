@@ -1,5 +1,5 @@
 // measures the bodies from the inside and writes src/drive/cabins/works-fit.ts
-const R = new URL('../../', import.meta.url).pathname.replace(/.$/, ''); const { buildVehicle } = await import(R + '/src/models/vehicles/index.ts'); const { CABINS } = await import(R + '/src/models/vehicles/kit/cabins.ts');
+const R = Bun.fileURLToPath(new URL('../../', import.meta.url)).replace(/.$/, ''); const { buildVehicle } = await import(R + '/src/models/vehicles/index.ts'); const { CABINS } = await import(R + '/src/models/vehicles/kit/cabins.ts');
 const kinds = ['pickup','police','van','ambulance','boxtruck','fireengine','bus'], lines: string[] = [];
 for (const k of kinds) { const g = buildVehicle(k).lods[0], c = CABINS[k], [hx, hy, hz, rear] = c.hip, [W,, sill, H] = c.shell, zs = c.screen[0], dy = c.screen[2], zt = c.tail[0], floor = c.hall?.[2] ?? Math.max(.12, hy - .34), ez = hz + .02;
   const T: number[][][] = []; for (let t = 0; t < g.idx.length; t += 3) T.push([0,1,2].map(i => [0,1,2].map(j => g.pos[g.idx[t+i]*3+j])));

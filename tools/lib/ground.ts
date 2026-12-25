@@ -15,7 +15,7 @@ function readTiff(buf: ArrayBuffer): { w: number; h: number; m: Float32Array } {
   return { w, h, m };
 }
 async function ground(): Promise<Ground> {
-  const [s, w, n, e] = worldBBox(500), x0 = Math.floor(mx(w) / STEP) * STEP, y0 = Math.floor(my(s) / STEP) * STEP, x1 = Math.ceil(mx(e) / STEP) * STEP, y1 = Math.ceil(my(n) / STEP) * STEP, dir = new URL('../../data/raw/rise/', import.meta.url).pathname, file = `${dir}ground-${SHEET.id}-${x0}-${y0}-${x1}-${y1}.tif`;
+  const [s, w, n, e] = worldBBox(SHEET.id === 'montreal' ? 1400 : 500), x0 = Math.floor(mx(w) / STEP) * STEP, y0 = Math.floor(my(s) / STEP) * STEP, x1 = Math.ceil(mx(e) / STEP) * STEP, y1 = Math.ceil(my(n) / STEP) * STEP, dir = Bun.fileURLToPath(new URL('../../data/raw/rise/', import.meta.url)), file = `${dir}ground-${SHEET.id}-${x0}-${y0}-${x1}-${y1}.tif`;
   if (!existsSync(file)) {
     const ask = { service: 'WCS', version: '1.1.1', request: 'GetCoverage', identifier: 'dtm', format: 'image/geotiff', BoundingBox: `${x0},${y0},${x1},${y1},urn:ogc:def:crs:EPSG::3857`, GridBaseCRS: 'urn:ogc:def:crs:EPSG::3857', GridOffsets: `${STEP},-${STEP}` };
     const r = await fetch(`https://datacube.services.geo.ca/wrapper/ogc/elevation-hrdem-mosaic?${Object.entries(ask).map(([k, v]) => `${k}=${v}`).join('&')}`); if (!r.ok || !/tiff/.test(r.headers.get('content-type') ?? '')) throw new Error(`no ground heights: HTTP ${r.status}`);

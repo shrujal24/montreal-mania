@@ -8,6 +8,7 @@
  * Cuttings, building pits and embankments are not wanted here, the city has models of its own for them: so every height of the grid is that of a plane laid through the
  * ground around it, from which holes and heaps are left out. Water lies level: whatever cell of the grid touches it stays at the height of the shore.
  */
+import { SHEET } from '../../src/shared/sheets.ts';
 import type { StreetsFile } from '../../src/shared/city-types.ts';
 import { WORLD } from '../../src/shared/geo-ref.ts';
 import { LAND } from '../../src/shared/land-box.ts';
@@ -16,7 +17,7 @@ import { groundAt } from '../lib/ground.ts';
 import { baked } from '../lib/where.ts';
 
 /** Metres above the sea of the promenades along the harbour: the zero of our world. A map without a shore starts at its lowest place. */
-const SHORE = 76.6;
+const SHORE = SHEET.id === 'montreal' ? 11.5 : 76.6;
 /** Reach of a plane (metres), and the steepest slope that is let through: our houses lean with the land, and nobody should see it. */
 const REACH = 130, STEEP = 0.03;
 

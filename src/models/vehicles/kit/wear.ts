@@ -13,8 +13,8 @@ const ROWS: Record<string, [front: number, rear: number, tail: number, habit: nu
   sedan: [-1.47, 1.34, 2.43, PRIVATE], hatch: [-1.3, 1.32, 2.13, PRIVATE], suv: [-1.43, 1.29, 2.35, PRIVATE], taxi: [-1.47, 1.34, 2.43, PRIVATE],
   pickup: [-1.97, 1.72, 2.93, WORK], van: [-1.96, 1.71, 2.97, WORK], boxtruck: [-2.6, 1.8, 3.81, WORK], bus: [-3.3, 2.9, 6.11, DEPOT],
   streetcar_front: [-0.57, 1.27, 9, DEPOT], streetcar_mid: [-0.92, 0.92, 9, DEPOT], streetcar_rear: [-1.27, 0.57, 3.01, DEPOT], police: [-1.6, 1.42, 2.52, CARED], ambulance: [-2.34, 1.66, 3.48, CARED],
-  electric: [-1.515, 1.36, 2.36, PRIVATE], crossover: [-1.505, 1.385, 2.375, PRIVATE], fastback: [-1.505, 1.475, 2.355, PRIVATE],
-  supercar: [-1.27, 1.42, 2.29, CARED], supergt: [-1.4, 1.34, 2.32, CARED], fireengine: [-2.72, 2.42, 4.5, CARED], chauffeur: [-1.69, 1.38, 2.69, CARED],
+  electric: [-1.515, 1.36, 2.36, PRIVATE], crossover: [-1.505, 1.385, 2.375, PRIVATE], fastback: [-1.545, 1.36, 2.5, PRIVATE],
+  supercar: [-1.31, 1.64, 2.3, CARED], supergt: [-1.56, 1.3, 2.395, CARED], wagon: [-1.55, 1.28, 2.33, PRIVATE], fireengine: [-2.72, 2.42, 4.5, CARED], chauffeur: [-1.69, 1.38, 2.69, CARED],
   tallhatch: [-1.31, 1.29, 2.175, OLD], tallhatch_clad: [-1.31, 1.29, 2.175, OLD],
 };
 const ORDER = Object.keys(ROWS);

@@ -4,13 +4,14 @@
 export const VT = {
   Sedan: 0, Hatch: 1, Suv: 2, Taxi: 3, Pickup: 4, Van: 5, BoxTruck: 6, Bus: 7, TramFront: 8, TramMid: 9, TramRear: 10,
   Police: 11, Ambulance: 12, Cyclist: 13, Loco: 14, Coach: 15, Ferry: 16, Sailboat: 17, Airliner: 18,
-  /** battery electric cars, a low saloon and a round-backed crossover */ Electric: 19, Crossover: 20, /** the rare third one */ Fastback: 21,
+  /** battery electric cars, a low saloon and a round-backed crossover */ Electric: 19, Crossover: 20, /** long, low and fast, with a sloping back */ Fastback: 21,
   /** GO coach with a driver's cab; end and middle car of the airport train. Three in a row, see ears.ts */ CabCar: 22, AirportEnd: 23, AirportMid: 24,
   /** the low, loud ones, with the engine behind the seats and in front of them; ears.ts knows them and the fire engine by their names */ Supercar: 25, SuperGt: 26, FireEngine: 27, /** large and black, windows one cannot see into, a driver; only ever sent for by a scene */ Chauffeur: 28,
   /** the tall hatchback of twenty years ago, see older.ts */ TallHatch: 29,
+  /** upright, square and expensive: a model that somebody gave away, see models/vehicles/modelled.ts */ Wagon: 30,
 } as const;
 /** Hardly to be heard at town speed: all one hears of them is their tyres. */
-export const ELECTRIC: ReadonlySet<number> = new Set([VT.Electric, VT.Crossover, VT.Fastback]);
+export const ELECTRIC: ReadonlySet<number> = new Set([VT.Electric, VT.Crossover]);
 
 export interface VehicleDim {
   length: number; width: number;
@@ -39,14 +40,15 @@ export const DIMS: readonly VehicleDim[] = [
   { length: 40, width: 36, wheelbase: 16, overhang: 5 },
   { length: 4.72, width: 1.85, wheelbase: 2.875, overhang: 0.845 },
   { length: 4.75, width: 1.91, wheelbase: 2.89, overhang: 0.87 },
-  { length: 4.71, width: 1.91, wheelbase: 2.98, overhang: 0.85 },
+  { length: 5.01, width: 1.91, wheelbase: 2.907, overhang: 0.96 },
   { length: 25.91, width: 3.0, wheelbase: 19.5, overhang: 3.2 },
   { length: 25.91, width: 3.2, wheelbase: 18.6, overhang: 3.65 },
   { length: 25.91, width: 3.2, wheelbase: 18.6, overhang: 3.65 },
-  { length: 4.58, width: 1.99, wheelbase: 2.69, overhang: 1.02 },
-  { length: 4.64, width: 1.98, wheelbase: 2.74, overhang: 0.92 },
+  { length: 4.6, width: 1.98, wheelbase: 2.954, overhang: 0.99 },
+  { length: 4.79, width: 1.89, wheelbase: 2.856, overhang: 0.84 },
   { length: 9.4, width: 2.46, wheelbase: 5.14, overhang: 1.98 }, { length: 5.34, width: 2.04, wheelbase: 3.07, overhang: 1.33 },
   { length: 4.25, width: 1.79, wheelbase: 2.62, overhang: 0.84 }, // the ordinary hatchback's, though the model is 10 cm longer: so the traffic round it runs exactly as it did without it
+  { length: 4.66, width: 1.86, wheelbase: 2.828, overhang: 0.78 },
 ];
 
 /** Bits of VehicleState.lights. Blink bits mean "indicator in use"; flashing at ~1.5 Hz is up to the shader, and both together are the hazard lights. */

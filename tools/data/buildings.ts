@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import type { BuildingsFile } from '../../src/shared/city-types.ts';
 import { SEAM_X, worldGrid } from '../../src/shared/geo-ref.ts';
 import { landAt } from '../../src/shared/land.ts';
-import { DOWNTOWN } from '../../src/shared/sheets.ts';
+import { SHEET, DOWNTOWN } from '../../src/shared/sheets.ts';
 import { pointSeg, centroid } from './buildings-geom.ts';
 import { massing, oneOwner } from './buildings-massing.ts';
 import { loadOsm } from './buildings-osm.ts';
@@ -34,8 +34,8 @@ import { baked } from '../lib/where.ts';
 const OUT = baked('buildings.json');
 const HORIZON = baked('horizon.json');
 /** Walls the renderer can afford, minus a few for the towers drawn by hand. */
-const WALLS = 44800;
-const ATTRIBUTION = 'Building shapes: contains information licensed under the Open Government Licence – Toronto (City of Toronto, 3D Massing 2025 and 2026). Names and uses: © OpenStreetMap contributors, Open Database License (ODbL). Businesses: contains information licensed under the Open Government Licence – Toronto (food and personal service inspections, business licences, address points), © OpenStreetMap contributors (ODbL), Overture Maps Foundation (CDLA-Permissive-2.0). Shops marked real:false stand empty in the simulation only.';
+const WALLS = SHEET.id === 'montreal' ? 80000 : 44800;
+const ATTRIBUTION = SHEET.id === 'montreal' ? 'Building shapes: Ville de Montréal, Maquette 3D LOD2 2020, and storeys from the property roll (Creative Commons Attribution 4.0). Names, uses and outlines outside Ville-Marie: © OpenStreetMap contributors, Open Database License (ODbL). Businesses: © OpenStreetMap contributors (ODbL). Shops marked real:false stand empty in the simulation only.' : 'Building shapes: contains information licensed under the Open Government Licence – Toronto (City of Toronto, 3D Massing 2025 and 2026). Names and uses: © OpenStreetMap contributors, Open Database License (ODbL). Businesses: contains information licensed under the Open Government Licence – Toronto (food and personal service inspections, business licences, address points), © OpenStreetMap contributors (ODbL), Overture Maps Foundation (CDLA-Permissive-2.0). Shops marked real:false stand empty in the simulation only.';
 
 /** Detail matters most within a street's width of where people walk. */
 export function exposure(streets: Street[]): Exposure {

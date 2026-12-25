@@ -13,7 +13,7 @@ import { buildFronts, SHOP_BYTES } from '../../src/world/fronts.ts';
 import { lobbyRecords, paneLobbies } from '../../src/world/lobbies.ts';
 import { insideAny } from '../../src/world/rings.ts';
 
-const root = new URL('../../', import.meta.url).pathname, wgsl = await Bun.file(`${root}src/render/wgsl/front.wgsl`).text(), faults: string[] = [], fault = (s: string): void => { if (faults.push(s) < 20) console.log('  !', s); };
+const root = Bun.fileURLToPath(new URL('../../', import.meta.url)), wgsl = await Bun.file(`${root}src/render/wgsl/front.wgsl`).text(), faults: string[] = [], fault = (s: string): void => { if (faults.push(s) < 20) console.log('  !', s); };
 // the shader's version, read as JavaScript
 const number = (n: string): number => Number(new RegExp(`const ${n}: f32 = ([\\d.]+);`).exec(wgsl)?.[1]);
 for (const [n, v] of Object.entries({ ROW, ROW_WALL, ROW_CLEAR })) if (number(n) !== v) fault(`${n} is ${v} here and ${number(n)} in front.wgsl`);

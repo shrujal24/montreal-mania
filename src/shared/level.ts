@@ -9,7 +9,7 @@
  * heights, so `standLevel` makes these houses 2 cm smaller all round.
  */
 import { LAND } from './land-box.ts';
-import { LAND_FINE } from './sheets.ts';
+import { DOWNTOWN, LAND_FINE } from './sheets.ts';
 
 /**
  * A house on a steep street, as public/data/land.json has it: [height, where it begins to stand level, its top, x, z, x, z ...], or for what hangs in front of its walls [height, minus where that begins to hang level, top, ...]. A taller one whose
@@ -34,15 +34,15 @@ export interface LevelBody { name: string; h: number; low: number; high: number;
  * Four numbers each. The list of a cell starts with [edges, plus 256 times (8 + how often the outlines run round the cell apart from those edges); h; top; where the next building of the cell starts, or 0], [low, high, 1 for a house by itself, -], then
  * come its edges x0 z0 x1 z1.
  */
-export const LEVEL_ROOM = LAND_FINE ? 40960 : 1;
+export const LEVEL_ROOM = !LAND_FINE ? 1 : DOWNTOWN ? 40960 : 81920;
 export const levelWords = new Float32Array(LEVEL_ROOM * 4);
-let size = 0, full = false, cols = 0, rows = 0, lowest = Infinity, first = new Uint16Array(0), all: { h: number; x0: number; z0: number; x1: number; z1: number }[] = [];
+let size = 0, full = false, cols = 0, rows = 0, lowest = Infinity, first = new Uint32Array(0), all: { h: number; x0: number; z0: number; x1: number; z1: number }[] = [];
 
 /** Was there not enough room for all of them? tools/data/land.ts stops then. */ export const levelFull = (): boolean => full;
 const HANGS = Math.fround(OVERHEAD);
 /** Sorts the outlines into the cells of the land. Returns for each cell where its list starts, 0 for most. */
-export function layLevel(bodies: readonly LevelBody[], cell: number, c: number, r: number): Uint16Array {
-  size = cell; cols = bodies.length ? c : 0; rows = r; first = new Uint16Array(c * r); levelWords.fill(0); full = false; all = []; lowest = Math.min(...bodies.map((b) => b.low)); let at = 1;
+export function layLevel(bodies: readonly LevelBody[], cell: number, c: number, r: number): Uint32Array {
+  size = cell; cols = bodies.length ? c : 0; rows = r; first = new Uint32Array(c * r); levelWords.fill(0); full = false; all = []; lowest = Math.min(...bodies.map((b) => b.low)); let at = 1;
   for (const b of bodies) {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, whole = 0; const E: [number, number, number, number][] = [];
     for (const p of b.rings) for (let i = 0, k = p.length - 2; i < p.length; k = i, i += 2) { const e: [number, number, number, number] = [p[k]!, p[k + 1]!, p[i]!, p[i + 1]!]; x0 = Math.min(x0, e[2]); x1 = Math.max(x1, e[2]); z0 = Math.min(z0, e[3]); z1 = Math.max(z1, e[3]); if (e[1] !== e[3]) E.push(e); }

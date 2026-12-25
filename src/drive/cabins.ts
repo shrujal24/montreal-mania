@@ -5,6 +5,7 @@ import type { Geo, V3 } from '../core/geo.ts';
 import { type Cabin, type CabinKind, CABINS } from '../models/vehicles/kit/cabins.ts';
 import { FAMILY } from './cabins/family.ts';
 import { MODERN } from './cabins/modern.ts';
+import { MODELLED } from '../models/vehicles/modelled.ts';
 import { WORKS } from './cabins/works.ts';
 import { cockpit as shared, dialsOf as sharedDials, navOf as sharedNav, steeringWheel as sharedWheel, wheelOf } from './cockpit.ts';
 import type { Nav } from './navigator.ts';
@@ -20,6 +21,8 @@ export interface Room {
   /** Where the map with the streets around the car is shown: a pane 2.2 mm in front of `m`. The cabin leaves that place dark. */ nav?(c: Cabin): Nav;
 }
 export const ROOMS: Partial<Record<CabinKind, Room>> = { ...FAMILY, ...MODERN, ...WORKS };
+// those rooms were cut to fit bodies that the city no longer has: what has been modelled by hand gets the plain one, which follows from the numbers of its cabin
+for (const id of Object.keys(MODELLED)) delete ROOMS[id as CabinKind];
 
 export const cockpit = (kind: CabinKind): Geo => ROOMS[kind]?.body(CABINS[kind] as Cabin) ?? shared(kind);
 export const steeringWheel = (kind: CabinKind): Geo => ROOMS[kind]?.wheel?.(CABINS[kind] as Cabin) ?? sharedWheel(wheelOf(kind));

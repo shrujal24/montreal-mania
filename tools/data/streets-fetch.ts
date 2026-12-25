@@ -11,8 +11,8 @@ import { cropName } from '../lib/where.ts';
 
 export const ROOT = resolve(import.meta.dir, '../..');
 export const RAW = join(ROOT, 'data/raw/streets');
-export const OSM_PBF = join(ROOT, 'data/raw/osm/Toronto.osm.pbf');
-const OSM_URL = 'https://download.bbbike.org/osm/bbbike/Toronto/Toronto.osm.pbf';
+export const OSM_PBF = join(ROOT, 'data/raw/osm/Montreal.osm.pbf');
+const OSM_URL = 'https://download.bbbike.org/osm/bbbike/Montreal/Montreal.osm.pbf';
 const CKAN = 'https://ckan0.cf.opendata.inter.prod-toronto.ca';
 const UA = { 'user-agent': 'open-data-fetch/1.0' };
 
@@ -79,7 +79,7 @@ export async function ensureOsm(): Promise<string> {
   } catch { /* offline: whatever is on disk has to do */ }
   if (existsSync(OSM_PBF) && (!size || statSync(OSM_PBF).size === size)) return OSM_PBF;
   // The mirror republishes weekly; a complete older extract is still good, a truncated one is not.
-  if (existsSync(OSM_PBF) && statSync(OSM_PBF).size > 90e6) return OSM_PBF;
+  if (existsSync(OSM_PBF) && statSync(OSM_PBF).size > 60e6) return OSM_PBF;
   console.log('downloading OSM extract …');
   await download(OSM_URL, OSM_PBF, size || undefined);
   return OSM_PBF;

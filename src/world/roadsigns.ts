@@ -4,6 +4,7 @@
  */
 import { Geo, type V2, type V3 } from '../core/geo.ts';
 import { defineMaterial } from '../core/materials.ts';
+import { FRENCH } from '../shared/french.ts';
 import type { Cutter } from './cuts.ts';
 import { ACORN, ARM_SIGN, armY, BOARD, NameForm, PANEL, plateSize, SQUARE, TransitForm, type NameSign, type Plate as TrafficSign, type RoadSignsFile, type TransitSign } from './roadsigns-types.ts';
 import { inColumns, SIGN_FACE, type AtlasRect, type Columns, type SignTile, type SignsFile } from './signs.ts';
@@ -49,15 +50,16 @@ function figures(q: Plate, art: Art, num: string, u: number, v0: number, h: numb
   d.forEach((r, i) => { q.pic(r!, x0 + w * i, x0 + w * (i + 1), v0, v0 + h, t); q.pic(r!, x0 + w * (d.length - 1 - i), x0 + w * (d.length - i), v0, v0 + h, -t); });
 }
 
-/** City of Toronto since 2007: a thick blue blade between two thin sheets, strapped to the pole. */
+/** City of Toronto since 2007: a thick blue blade between two thin sheets, strapped to the pole. In Montréal one white plate and nothing else. */
+const BLADE = FRENCH ? M.sheet : M.blue;
 function modern(q: Plate, [, , , , , r, w, , a, top, num]: NameSign, art: Art, lod: number): void {
   const g = q.g, u0 = r + 0.034, u1 = u0 + w, b0 = PANEL.low, b1 = b0 + PANEL.name, s = PANEL.short / 2, name = art(a), panel = art(top), T = 0.013;
-  if (lod === 2) { g.use(M.blue); q.face(u0, u1, b0, b1, 0.002); q.face(u0, u1, b0, b1, -0.002); return; }
+  if (lod === 2) { g.use(BLADE); q.face(u0, u1, b0, b1, 0.002); q.face(u0, u1, b0, b1, -0.002); return; }
   if (lod === 0) {
-    g.use(M.blue); q.box(u0, u1, b0, b1, -T, T, 'fk'); q.box(u0 - 0.004, u1 + 0.004, b0 - 0.006, b0 + 0.012, -T - 0.005, T + 0.005); q.box(u0 - 0.004, u1 + 0.004, b1 - 0.01, b1 + 0.006, -T - 0.003, T + 0.003); // blade with its lips
+    g.use(BLADE); q.box(u0, u1, b0, b1, -T, T, 'fk'); q.box(u0 - 0.004, u1 + 0.004, b0 - 0.006, b0 + 0.012, -T - 0.005, T + 0.005); q.box(u0 - 0.004, u1 + 0.004, b1 - 0.01, b1 + 0.006, -T - 0.003, T + 0.003); // blade with its lips
     q.box(r - 0.012, u0 + 0.018, b0 + 0.004, b1 - 0.004, -0.021, 0.021, 'l'); g.use(M.steel); for (const v of [b0 + 0.03, b1 - 0.046]) { q.strap(v, r + 0.0035, 0.016, 10); q.box(-0.014, 0.014, v - 0.004, v + 0.02, -r - 0.012, -r, 'f'); }
-    g.use(M.sheet); q.box(u0 + s, u1 - s, 0, b0 - 0.004, -0.0025, 0.0025, 't');
-  } else { g.use(M.sheet); q.face(u0 + s, u1 - s, 0, b0, 0.0025); q.face(u0 + s, u1 - s, 0, b0, -0.0025); }
+    if (!FRENCH) { g.use(M.sheet); q.box(u0 + s, u1 - s, 0, b0 - 0.004, -0.0025, 0.0025, 't'); }
+  } else if (!FRENCH) { g.use(M.sheet); q.face(u0 + s, u1 - s, 0, b0, 0.0025); q.face(u0 + s, u1 - s, 0, b0, -0.0025); }
   g.use(SIGN_FACE.paint); if (name) q.both(name, u0, u1, b0, b1, T + 0.0006); if (panel) q.both(panel, u0 + s, u1 - s, b1, b1 + PANEL.top, 0.0025);
   if (num && lod === 0) figures(q, art, num, (u0 + u1) / 2, 0.018, 0.058, 0.0065);
 }

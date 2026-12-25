@@ -9,7 +9,7 @@ const paper = defineMaterial('ticket.paper', { color: [0.86, 0.6, 0.07], rough: 
 /** Where the glass is under the middle of the driver's blade, and how steep it is there (radians). Measured on the near models; the blades are in the `trimmings` of each car. */
 export const BLADE: Partial<Record<VehicleId, readonly [x: number, y: number, z: number, slope: number]>> = {
   sedan: [-0.24, 1.024, -1.105, 0.471], hatch: [-0.23, 1.013, -1.018, 0.503], suv: [-0.24, 1.165, -1.118, 0.564], pickup: [-0.27, 1.412, -1.014, 0.603], van: [-0.32, 1.475, -1.882, 0.78],
-  electric: [-0.24, 0.975, -1.216, 0.503], crossover: [-0.24, 1.105, -1.217, 0.555], fastback: [-0.24, 1.122, -1.087, 0.531],
+  electric: [-0.24, 0.975, -1.216, 0.503], crossover: [-0.24, 1.105, -1.217, 0.555], supergt: [-0.24, 1.05, -0.8, 0.54], fastback: [-0.24, 1.09, -0.92, 0.49],
   tallhatch: [-0.23, 1.068, -1.079, 0.534],
 };
 

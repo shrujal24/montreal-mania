@@ -6,9 +6,9 @@
  * (the lining of a door that opens on the body is dark brown: a fault only where it is not meant to be seen); magenta = one looks through metal (letters and stickers cut into a pane of the bus and the fire engine count as such, but nobody sees them from inside), orange = the body itself shows inside, red = a slit of window that is too narrow to be one, green = the painted edge of a window seen through its own pane. Light blue = window.
  */
 import { deflateSync } from 'node:zlib';
-const src = new URL('../../src/', import.meta.url).pathname, { buildVehicle } = await import(src + 'models/vehicles/index.ts'), { buildFinest } = await import(src + 'models/vehicles/finest.ts'), { CABINS } = await import(src + 'models/vehicles/kit/cabins.ts'), { cockpit } = await import(src + 'drive/cabins.ts'), { materialTable } = await import(src + 'core/materials.ts');
-type Geo = ReturnType<typeof cockpit>;
-export const ALL = ['sedan', 'hatch', 'suv', 'taxi', 'pickup', 'van', 'boxtruck', 'bus', 'police', 'ambulance', 'electric', 'crossover', 'fastback', 'supercar', 'supergt', 'fireengine', 'chauffeur', 'tallhatch'] as const;
+const src = Bun.fileURLToPath(new URL('../../src/', import.meta.url)), { buildVehicle } = await import(src + 'models/vehicles/index.ts'), { buildFinest } = await import(src + 'models/vehicles/finest.ts'), { CABINS } = await import(src + 'models/vehicles/kit/cabins.ts'), { cockpit } = await import(src + 'drive/cabins.ts'), { materialTable } = await import(src + 'core/materials.ts');
+type Geo = ReturnType<typeof cockpit>; await (await import(src + 'models/vehicles/modelled.ts')).fetchModelled(['supercar', 'supergt', 'fastback', 'wagon']);
+export const ALL = ['sedan', 'hatch', 'suv', 'taxi', 'pickup', 'van', 'boxtruck', 'bus', 'police', 'ambulance', 'electric', 'crossover', 'fastback', 'supercar', 'supergt', 'fireengine', 'chauffeur', 'tallhatch', 'wagon'] as const;
 
 /** Triangles in boxes in boxes. `front` 1: only faces that look at the one who asks. */
 export class Mesh {

@@ -10,7 +10,7 @@ import { bend, type Joints } from '../../src/world/figures.ts';
 import { loadPeople, outwards, type PeopleManifest, type PersonRecord } from '../../src/world/people-assets.ts';
 import { ROSTER } from './roster.ts';
 
-const dir = `${process.argv[2] ?? new URL('../../public/assets/people', import.meta.url).pathname}/`;
+const dir = `${process.argv[2] ?? Bun.fileURLToPath(new URL('../../public/assets/people', import.meta.url))}/`;
 globalThis.fetch = (async (u: string) => new Response(await Bun.file(String(u)).arrayBuffer())) as unknown as typeof fetch;
 const file = Bun.file(`${dir}people.json`), manifest = (await file.json()) as PeopleManifest; for (const p of manifest.people) delete p.tuck; await Bun.write(`${dir}people.json`, JSON.stringify(manifest));
 const A = await loadPeople(dir), model = new Map(A.people.map((p) => [p.id, p])), RES = 400, SIDES = 12, W = Math.ceil(1.6 * RES), H = Math.ceil(2.1 * RES), z = new Float32Array(W * H), id = new Int32Array(W * H);

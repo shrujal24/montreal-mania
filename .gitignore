@@ -4,3 +4,7 @@ data/raw/
 .DS_Store
 *.log
 .wrangler/
+
+# portable tools and caches of this PC
+.tools/
+.cache/

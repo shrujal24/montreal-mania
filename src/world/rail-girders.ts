@@ -8,7 +8,7 @@ import { defineMaterial } from '../core/materials.ts';
 import type { StreetsFile } from '../shared/city-types.ts';
 import { VIADUCT_X, bedAt } from '../shared/rail.ts';
 import { bends } from '../shared/rail-bends.ts';
-import { LAND_FINE } from '../shared/sheets.ts';
+import { RAIL_FINE } from '../shared/sheets.ts';
 
 const STEEL = defineMaterial('girder.old', { color: [0.2, 0.185, 0.17], rough: 0.68, metal: 0.2, noSnow: true });
 /** Lower and upper edge of a girder above the bed, half the width of its flanges, how far its web stands off the deck, and metres from one stiffener to the next. */
@@ -16,7 +16,7 @@ const LOW = -0.9, HIGH = 1.25, FLANGE = 0.2, OUT = 0.12, STEP = 1.7, TILE = 40;
 
 const inRing = (r: readonly number[], x: number, z: number): boolean => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1]! > z !== r[j + 1]! > z && x < ((r[j]! - r[i]!) * (z - r[i + 1]!)) / (r[j + 1]! - r[i + 1]!) + r[i]!) c = !c; return c; };
 /** Does this deck carry tracks over a street in the west? */
-export const carries = (d: StreetsFile['decks'][number]): boolean => LAND_FINE && d.kind === 'rail' && d.poly.outer.every((v, i) => i & 1 || v < VIADUCT_X);
+export const carries = (d: StreetsFile['decks'][number]): boolean => RAIL_FINE && d.kind === 'rail' && d.poly.outer.every((v, i) => i & 1 || v < VIADUCT_X);
 
 export function railGirders(s: Pick<StreetsFile, 'decks'>): { x: number; z: number; lods: Geo[] }[] {
   const tiles = new Map<string, { x: number; z: number; lods: Geo[] }>(), beds = s.decks.filter((d) => d.kind === 'cut' || carries(d));

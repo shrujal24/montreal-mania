@@ -93,5 +93,5 @@ export function pleat(buildings: BuildingRec[], keys: string[], log: (s: string)
 
 /** Puts them into a city that is baked already, without baking the rest again: bun tools/data/buildings-pleat.ts */
 if (import.meta.main) {
-  const path = new URL('../../public/data/buildings.json', import.meta.url).pathname, file = await Bun.file(path).json(); pleat(file.buildings, [], console.log); await Bun.write(path, JSON.stringify(file)); console.log(`${file.buildings.length} buildings`);
+  const path = Bun.fileURLToPath(new URL('../../public/data/buildings.json', import.meta.url)), file = await Bun.file(path).json(); pleat(file.buildings, [], console.log); await Bun.write(path, JSON.stringify(file)); console.log(`${file.buildings.length} buildings`);
 }

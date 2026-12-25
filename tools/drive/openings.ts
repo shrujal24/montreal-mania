@@ -3,7 +3,7 @@
  * of the headliner, below them where dashboard and doors begin. A cabin whose pillars follow these has no slits: bun tools/drive/openings.ts, then tools/drive/gaps.ts to see whether anything is left.
  */
 import { ALL, look, Mesh } from './gaps.ts';
-const src = new URL('../../src/', import.meta.url).pathname, { buildVehicle } = await import(src + 'models/vehicles/index.ts'), { CABINS } = await import(src + 'models/vehicles/kit/cabins.ts'), { materialTable } = await import(src + 'core/materials.ts');
+const src = Bun.fileURLToPath(new URL('../../src/', import.meta.url)), { buildVehicle } = await import(src + 'models/vehicles/index.ts'), { CABINS } = await import(src + 'models/vehicles/kit/cabins.ts'), { materialTable } = await import(src + 'core/materials.ts');
 import type { Geo } from '../../src/core/geo.ts';
 type V = [number, number, number]; const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a: V): number => Math.hypot(...a), norm = (a: V): V => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 /** Where a wall behind the seats ends the cabin (z); what else is known by name. */ const WALL: Record<string, number> = { van: -0.53, boxtruck: -2.33, ambulance: -1.045, supercar: 0.462, fireengine: -1.05 };

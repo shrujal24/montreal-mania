@@ -154,7 +154,7 @@ export type CityFiles = Promise<{ buildings: BuildingsFile; streets: StreetsFile
 export const fetchCity = async (): CityFiles => { const [buildings, streets, yards] = await Promise.all([fetchLines<BuildingsFile>('/data/buildings.json'), fetchLines<StreetsFile>('/data/streets.json'), fetchAllYards(), json<RiseFile>(LEAN ? LAND_PHONE : LAND_PATH).catch(() => null).then(setLand)]); readyStreets(streets, buildings, yards); return { buildings, streets }; };
 
 /** Vehicles that are solid for somebody on foot. */
-const SOLID: ReadonlySet<number> = new Set([VT.Sedan, VT.Hatch, VT.Suv, VT.Taxi, VT.Pickup, VT.Van, VT.BoxTruck, VT.Bus, VT.TramFront, VT.TramMid, VT.TramRear, VT.Police, VT.Ambulance, VT.Electric, VT.Crossover, VT.Fastback, VT.Supercar, VT.SuperGt, VT.FireEngine, VT.Chauffeur, VT.TallHatch]);
+const SOLID: ReadonlySet<number> = new Set([VT.Sedan, VT.Hatch, VT.Suv, VT.Taxi, VT.Pickup, VT.Van, VT.BoxTruck, VT.Bus, VT.TramFront, VT.TramMid, VT.TramRear, VT.Police, VT.Ambulance, VT.Electric, VT.Crossover, VT.Fastback, VT.Supercar, VT.SuperGt, VT.FireEngine, VT.Chauffeur, VT.TallHatch, VT.Wagon]);
 
 export class World {
   renderer!: Renderer; objects!: Objects; collider!: Collider;

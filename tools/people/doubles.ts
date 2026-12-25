@@ -15,7 +15,7 @@ import { CLEAR, Looks, wornOf, type Worn } from '../../src/world/looks.ts';
 import { loadPeople } from '../../src/world/people-assets.ts';
 import { suited } from '../../src/world/wardrobe.ts';
 
-const args = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--temp'), flag = (n: string): boolean => process.argv.includes('--' + n), dir = (args[1] ?? new URL('../../public/assets/people/', import.meta.url).pathname).replace(/\/?$/, '/'), temp = process.argv.includes('--temp') ? Number(process.argv[process.argv.indexOf('--temp') + 1]) : flag('cold') ? -4 : 24, cold = temp < 6, old = flag('old');
+const args = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--temp'), flag = (n: string): boolean => process.argv.includes('--' + n), dir = (args[1] ?? Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url))).replace(/\/?$/, '/'), temp = process.argv.includes('--temp') ? Number(process.argv[process.argv.indexOf('--temp') + 1]) : flag('cold') ? -4 : 24, cold = temp < 6, old = flag('old');
 globalThis.fetch = (async (u: string) => { const f = Bun.file(String(u)); return new Response((await f.exists()) ? await f.arrayBuffer() : null, { status: (await f.exists()) ? 200 : 404 }); }) as unknown as typeof fetch;
 const A = await loadPeople(dir), worn = wornOf(A, (await Bun.file(`${dir}wear.json`).json()) as Record<string, Worn>), P = A.people;
 const weights = (out: number): number[] => suited(P, out, cold);

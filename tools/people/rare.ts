@@ -12,7 +12,7 @@ import { Looks, openLook, wornOf, type Worn } from '../../src/world/looks.ts';
 import { loadPeople } from '../../src/world/people-assets.ts';
 import { suited } from '../../src/world/wardrobe.ts';
 
-const args = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--temp'), dir = (args[1] ?? new URL('../../public/assets/people/', import.meta.url).pathname).replace(/\/?$/, '/'), t = process.argv.indexOf('--temp'), temp = t < 0 ? 24 : Number(process.argv[t + 1]);
+const args = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--temp'), dir = (args[1] ?? Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url))).replace(/\/?$/, '/'), t = process.argv.indexOf('--temp'), temp = t < 0 ? 24 : Number(process.argv[t + 1]);
 globalThis.fetch = (async (u: string) => { const f = Bun.file(String(u)); return new Response((await f.exists()) ? await f.arrayBuffer() : null, { status: (await f.exists()) ? 200 : 404 }); }) as unknown as typeof fetch;
 const A = await loadPeople(dir), worn = wornOf(A, (await Bun.file(`${dir}wear.json`).json()) as Record<string, Worn>), names = Object.fromEntries(Object.entries(WHO).map(([k, v]) => [v, k])), by = new Map<number, [number, number]>(); let all = 0, hers = 0, least = Infinity, met = 0, frames = 0, changed = 0;
 for (const file of readdirSync(args[0]!).filter((f) => f.endsWith('.f64')).sort()) {

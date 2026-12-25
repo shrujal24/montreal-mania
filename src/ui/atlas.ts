@@ -45,7 +45,7 @@ export class Atlas {
     this.input = el('input', '', { type: 'text', role: 'combobox', 'aria-label': 'Search the map', 'aria-expanded': 'false', 'aria-controls': 'th-found', 'aria-autocomplete': 'list', placeholder: 'Street, corner or place', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
     const clear = press('th-clear', () => { this.input.value = ''; this.search(); this.input.focus(); }, { 'aria-label': 'Clear the search', tabindex: '-1' }, svg(ICON.close)); clear.addEventListener('pointerdown', (e) => e.preventDefault());
     this.head = el('header', 'th-top', null,
-      el('div', 'th-title for-start', null, el('h1', 'th-brand', { 'aria-label': 'Toronto' }, svg(WORDMARK)), press('th-plain k-controls', () => act.controls(), { 'aria-keyshortcuts': '?' }, svg(ICON.keys, 'k-keys'), svg(ICON.stick, 'k-touch'), 'Controls')),
+      el('div', 'th-title for-start', null, el('h1', 'th-brand', { 'aria-label': 'Montréal' }, svg(WORDMARK)), press('th-plain k-controls', () => act.controls(), { 'aria-keyshortcuts': '?' }, svg(ICON.keys, 'k-keys'), svg(ICON.stick, 'k-touch'), 'Controls')),
       el('div', 'th-title for-map', null, el('div', 'th-here', null, el('span', '', null, 'You are at'), el('strong', '', null, this.where.node)), press('th-plain k-keys', () => act.close(), { 'aria-keyshortcuts': 'M', title: 'Back to the street' }, 'Back', el('kbd', '', { 'aria-hidden': 'true' }, 'M'))),
       AREAS.length > 1 ? el('div', 'th-seg th-areas', { role: 'group', 'aria-label': 'Part of the city' }, ...AREAS.map((a) => press('', () => { if (a.id !== AREA.id) act.cross(a.id); }, { 'aria-pressed': String(a.id === AREA.id) }, a.name))) : null,
       el('div', 'th-ask for-start', null, el('h2', '', null, 'Where do you want to start?'), el('p', '', null, el('span', 'k-keys', null, 'Click'), el('span', 'k-touch', null, 'Tap'), ' the map, search, or pick a place below.')),
@@ -183,16 +183,17 @@ export class Atlas {
     clearTimeout(this.forgetting); if (!on) this.forgetting = window.setTimeout(() => this.forget(), 20000); if (on && s) { this.learn(); if (this.data) this.lens.setSketch(new Sketch(this.data.streets, this.data.buildings)); this.chosen = this.far = null; this.listed = ''; this.fill(); this.fChosen.set(false); this.plan.setPin(null); this.here(s); this.plan.setYou(true); this.plan.show(true); this.measure(); this.plan.view(s.x, s.z, WALK); this.root.focus({ preventScroll: true }); } else { this.unfind(); this.plan.show(false); }
   }
   /** Where one is, in words: away from every street the map knows the park or the house. */
-  private here(s: HudState): void { const t = s.street || s.nearby; if (t || !this.names) { this.where.set(t || 'Toronto'); this.hereX = NaN; return; } if (Math.hypot(s.x - this.hereX, s.z - this.hereZ) < 6) return; this.hereX = s.x; this.hereZ = s.z; this.where.set(this.names.here(s.x, s.z).name); }
+  private here(s: HudState): void { const t = s.street || s.nearby; if (t || !this.names) { this.where.set(t || 'Montréal'); this.hereX = NaN; return; } if (Math.hypot(s.x - this.hereX, s.z - this.hereZ) < 6) return; this.hereX = s.x; this.hereZ = s.z; this.where.set(this.names.here(s.x, s.z).name); }
   private hereX = NaN; private hereZ = 0;
   /** Out of the start screen and into the city. */
   leave(): void {
     this.unfind(); this.root.classList.add('is-leaving'); this.root.classList.toggle('keeps-night', this.night); this.root.inert = true; const r = this.root; this.leaving = true;
     this.lens.open((seen) => {
       this.start = false; this.open = false; this.plan.show(false); this.leaving = false; if (seen) { r.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => r.style.removeProperty('transition'))); } // (it lies under the city now: nothing to fade)
-      r.classList.remove('is-leaving', 'is-open', 'is-start', 'keeps-night'); this.plan.setNight(this.night); this.root.classList.add('is-map'); this.root.setAttribute('aria-hidden', 'true'); this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-label', `Map of Toronto, ${AREA.name}`); this.forget(); });
+      r.classList.remove('is-leaving', 'is-open', 'is-start', 'keeps-night'); this.plan.setNight(this.night); this.root.classList.add('is-map'); this.root.setAttribute('aria-hidden', 'true'); this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-label', `Map of ${AREA.name}`); this.forget(); });
   }
 
+  /** The start buttons come over this page, with the city behind them. */ aside(): void { this.unfind(); this.lens.away(); }
   /** `covered` = something else lies over the start screen. */
   frame(dt: number, s: HudState | null, covered: boolean): void {
     if (!this.open) return; if (s) this.lens.setBright(s.env.night < 0.2 && s.env.season !== Season.Winter); this.plan.frame(dt, this.start || !s ? undefined : s); if (!this.start) { if (s) this.here(s); return; }

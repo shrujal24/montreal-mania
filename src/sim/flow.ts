@@ -4,7 +4,7 @@ import type { Ctx } from './ctx.ts';
 import { streetPull, type Far } from './far.ts';
 import type { Traffic } from './traffic.ts';
 import { CAR_DENSITY, RIDES, at24, bikers, cars, commuters, homeward, onRoads, pickCar, taxiPlace } from './demand.ts';
-import { rare } from './rare.ts';
+import { enough, rare } from './rare.ts';
 import { older } from './older.ts';
 import { DIMS, VT } from './types.ts';
 import { Rand, clamp, hypot, smooth } from './util.ts';
@@ -93,7 +93,7 @@ export class Flow {
       if (tr.busEdge[e] && n.right[l]! < 0 && this.buses < 6 && r.next() < 0.16 * (c.hour > 5.5 && c.hour < 25 ? 1 : 0.2)) type = VT.Bus;
       if (n.flag[l]! & F.Elevated && (type === VT.Police || type === VT.Taxi) && r.next() < 0.6) type = VT.Suv;
       if ((type === VT.BoxTruck || type === VT.Bus || type === VT.FireEngine) && n.len[l]! < 24) type = VT.Van; type = tr.side.kind(e, type, r.next());
-      if (type === VT.Fastback) for (let v = 0; v < tr.hi; v++) if (tr.alive[v] && tr.type[v] === type) { type = VT.Crossover; break; } // never two of the rare one
+      if (type === VT.Fastback && enough(type, tr)) type = VT.Crossover;
       type = rare(older(type, tr.nextId), tr, c, n.streets.edges[e]!.name, n.cx[l]!, n.cz[l]!);
     }
     const len = DIMS[type]!.length;

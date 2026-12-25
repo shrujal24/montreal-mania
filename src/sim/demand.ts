@@ -102,14 +102,15 @@ export const taxiPlace = (street: string): number => (/^(Front|Bay|York) /.test(
  */
 export function pickCar(r: number, hour: number, taxis: number): number {
   const day = hour > 6.5 && hour < 18 ? 1 : hour > 5 && hour < 21 ? 0.4 : 0.08, late = hour > 21 || hour < 4 ? 1 : 0;
-  const w0 = 24, w1 = 12, w2 = 29.5, wS = 3.2, wX = 4.3, wF = 1.4, w3 = 9 + 10 * late + 17 * taxis, w4 = 5, w5 = 3 + 6 * day, w6 = 4.5 * day, w7 = 0.9 + 0.5 * late, w8 = 0.6, w9 = 0.4;
-  let q = r * (w0 + w1 + w2 + wS + wX + wF + w3 + w4 + w5 + w6 + w7 + w8 + w9);
+  const w0 = 24, w1 = 12, w2 = 29.5, wS = 3.2, wX = 4.3, wF = 2.6, wG = 1.8, w3 = 9 + 10 * late + 17 * taxis, w4 = 5, w5 = 3 + 6 * day, w6 = 4.5 * day, w7 = 0.9 + 0.5 * late, w8 = 0.6, w9 = 0.4;
+  let q = r * (w0 + w1 + w2 + wS + wX + wF + wG + w3 + w4 + w5 + w6 + w7 + w8 + w9);
   if ((q -= w0) < 0) return VT.Sedan;
   if ((q -= w1) < 0) return VT.Hatch;
   if ((q -= w2) < 0) return VT.Suv;
   if ((q -= wS) < 0) return VT.Electric;
   if ((q -= wX) < 0) return VT.Crossover;
   if ((q -= wF) < 0) return VT.Fastback;
+  if ((q -= wG) < 0) return VT.Wagon;
   if ((q -= w3) < 0) return VT.Taxi;
   if ((q -= w4) < 0) return VT.Pickup;
   if ((q -= w5) < 0) return VT.Van;

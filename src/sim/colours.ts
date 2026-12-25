@@ -4,7 +4,7 @@ import { VT } from './types.ts';
 import { Buckets, hash2, hypot } from './util.ts';
 
 /** Vehicles whose paint their owners chose. */
-export const PRIVATE: ReadonlySet<number> = new Set([VT.Sedan, VT.Hatch, VT.Suv, VT.Pickup, VT.Electric, VT.Crossover, VT.Fastback]);
+export const PRIVATE: ReadonlySet<number> = new Set([VT.Sedan, VT.Hatch, VT.Suv, VT.Pickup, VT.Electric, VT.Crossover, VT.Fastback, VT.Wagon]);
 
 /** Whoever would stand beside one of the same colour draws again. One in five does not mind: twins happen, rows of them do not. */
 export function mixColours(x: number[], z: number[], type: number[], tint: number[]): void {

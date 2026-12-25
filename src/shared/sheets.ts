@@ -1,6 +1,6 @@
 /**
  * Sheets of the map. The whole of Toronto does not fit into memory at once, so the city comes in sheets, each with an origin, a direction of its streets and a folder for its data
- * of its own. One is loaded at a time: the page takes the one that `?sheet=` names or where the place in `?place=` lies, its workers get told, the tools take the one in SHEET=; without any it is downtown.
+ * of its own. One is loaded at a time: the page takes the one that `?sheet=` names or where the place in `?place=` lies, its workers get told, the tools take the one in SHEET=; without any it is montreal.
  * Nothing else holds numbers of the map: geo-ref.ts makes WORLD, toWorld and toLatLon from the sheet, at.ts and tools/lib/where.ts find its files.
  */
 export interface Sheet {
@@ -14,6 +14,8 @@ export interface Sheet {
 }
 
 export const SHEETS = {
+  /** Montréal from Atwater to the Old Port, the river to the top of Mount Royal. World -Z points to the mountain, +X along Sainte-Catherine towards the east. The one that is shown by default. */
+  montreal: { id: 'montreal', name: 'Montréal', lat0: 45.5017, lon0: -73.569, bearing: -57, minX: -1600, maxX: 2080, minZ: -1720, maxZ: 1160, folder: 'montreal/', crop: '-montreal' },
   /** Jarvis to Dufferin Street, Dundas and College Street to the lake. */
   downtown: { id: 'downtown', name: 'Downtown', lat0: 43.647, lon0: -79.381, bearing: -16.7, minX: -3940, maxX: 1180, minZ: -1400, maxZ: 1160, north: 60, folder: '', crop: '-west' },
   /** Around Yonge and Eglinton. */
@@ -30,7 +32,7 @@ export const sheetWith = (place: string): Sheet | undefined => (Object.values(SH
 const query = typeof location === 'undefined' ? null : new URLSearchParams(typeof document === 'undefined' ? location.hash.slice(1) : location.search);
 const asked = query ? (query.get('sheet') ?? sheetWith(query.get('place') ?? '')?.id) : (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SHEET;
 /** The one that is loaded. */
-export const SHEET: Sheet = SHEETS[(asked ?? '') as SheetId] ?? SHEETS.downtown;
+export const SHEET: Sheet = SHEETS[(asked ?? '') as SheetId] ?? SHEETS.montreal;
 export const DOWNTOWN = SHEET.id === 'downtown';
 /** For tables written by hand in metres of downtown: on every other sheet they are empty, or they would change whatever happens to lie at the same x and z there. */
 export const downtown = <T>(table: readonly T[]): T[] => (DOWNTOWN ? (table as T[]) : []);
@@ -41,9 +43,11 @@ export const SIGN_PAGES = DOWNTOWN ? 'signs' : `signs-${SHEET.id}`;
 
 /**
  * The land in full detail and the railway at its real height (public/data/land.json, `bedAt` in rail.ts), or the smooth land of rise.json with the railway as it was. This is the one switch:
- * everything else asks `LAND_FINE`. `?land=fine` or `?land=old` on the page and LAND=fine for tools choose without touching it. Downtown only.
+ * everything else asks `LAND_FINE`. `?land=fine` or `?land=old` on the page and LAND=fine for tools choose without touching it. Downtown Toronto and Montréal only; the railway heights (`RAIL_FINE`) belong to Toronto alone.
  * The baked files (streets.json, fences.json, extras.json, ways.json, footholds.bin) belong to the new land: with the old one King, Queen and Dufferin Street have no bridge over the railway.
  */
 export const LAND_NOW: 'fine' | 'old' = 'fine';
 const land = typeof location === 'undefined' ? (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.LAND : query!.get('land');
-export const LAND_FINE = DOWNTOWN && (land === 'fine' || land === 'old' ? land : LAND_NOW) === 'fine';
+export const LAND_FINE = (DOWNTOWN || SHEET.id === 'montreal') && (land === 'fine' || land === 'old' ? land : LAND_NOW) === 'fine';
+/** Do the tracks lie at heights of their own (rail-heights.ts)? Else they follow the land. */
+export const RAIL_FINE = DOWNTOWN && LAND_FINE;

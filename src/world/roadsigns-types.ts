@@ -2,6 +2,8 @@
  * On-disk schema of public/data/roadsigns.json: the signs of the streets themselves, in contrast to those of the shops. Written by
  * tools/data/roadsigns.ts, painted by tools/signs/road-art.ts, built by roadsigns.ts. Without the file the streets have no signs.
  */
+import { FRENCH } from '../shared/french.ts';
+
 export interface RoadSignsFile {
   version: 1; attribution: string;
   /** Every picture that is wanted, as an order to the sign painter: "kind|text|…", see tools/signs/road-art.ts. The records below count into this list. */ art: string[];
@@ -20,7 +22,7 @@ export type NameSign = [form: number, x: number, y: number, z: number, yaw: numb
 export const NameForm = { /** City of Toronto since 2007: three panels, the blue one with the name in the middle. */ Modern: 0, /** The older cast sign with an acorn on top. */ Acorn: 1, /** Large sign on the arm over the road. */ Arm: 2 } as const;
 
 /** Heights of the three panels of a modern sign, bottom to top (m); the uppermost is an arch, highest in the middle. */
-export const PANEL = { low: 0.095, name: 0.195, top: 0.17, /** the lower and the upper sheet are this much shorter than the blade */ short: 0.03 } as const;
+export const PANEL = { low: FRENCH ? 0.02 : 0.095, name: FRENCH ? 0.27 : 0.195, top: FRENCH ? 0.01 : 0.17, /** the lower and the upper sheet are this much shorter than the blade */ short: 0.03 } as const;
 export const MODERN_H = PANEL.low + PANEL.name + PANEL.top;
 /** The older sign: height from the lower edge of the tab with the number to the tip of the acorn, for a plate `w` wide. */
 export const ACORN = { aspect: 0.56 } as const;

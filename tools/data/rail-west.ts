@@ -6,7 +6,7 @@
  *
  *   LAND=fine bun tools/data/rail-west.ts [--dry] [--force]        after streets.ts and viaduct.ts; before supports.ts, fences.ts, extras.ts, roadsigns.ts and footholds.ts
  *
- * Belongs to the new land: without it (`LAND_FINE` in src/shared/sheets.ts) the tracks have no height at which to cross. How high they lie says `bedAt`; `top` in the file is only the mean of it.
+ * Belongs to the new land: without it (`RAIL_FINE` in src/shared/sheets.ts) the tracks have no height at which to cross. How high they lie says `bedAt`; `top` in the file is only the mean of it.
  * A second run changes nothing.
  */
 import type { WaysFile } from '../../src/render/water/ways.ts';
@@ -14,7 +14,7 @@ import type { StreetsFile } from '../../src/shared/city-types.ts';
 import { WAYS_END } from '../../src/shared/geo-ref.ts';
 import { cutFloor, farBed, trackless } from '../../src/shared/rail-bends.ts';
 import { GATE_X, VIADUCT_X, bedAt } from '../../src/shared/rail.ts';
-import { LAND_FINE } from '../../src/shared/sheets.ts';
+import { RAIL_FINE } from '../../src/shared/sheets.ts';
 import { NameForm, type RoadSignsFile } from '../../src/world/roadsigns-types.ts';
 import { flags } from '../lib/browser.ts';
 import { layLand } from '../lib/land.ts';
@@ -52,7 +52,7 @@ export function footPiers(s: Pick<StreetsFile, 'piers' | 'decks' | 'rail'>): [go
 
 /** Is a place below the bridges and banks that carry the tracks in the west, or right beside them? No lamp and no pole for wires can stand there. */
 export function belowTracks(s: Pick<StreetsFile, 'decks'>): (x: number, z: number) => boolean {
-  const over = s.decks.filter((d) => LAND_FINE && ((d.kind === 'rail' && all(d, (x) => x < VIADUCT_X)) || (d.kind === 'cut' && d.top > 1))), near = (x: number, z: number): boolean => over.some((d) => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => within(d.poly.outer, x + a!, z + b!))); return near;
+  const over = s.decks.filter((d) => RAIL_FINE && ((d.kind === 'rail' && all(d, (x) => x < VIADUCT_X)) || (d.kind === 'cut' && d.top > 1))), near = (x: number, z: number): boolean => over.some((d) => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => within(d.poly.outer, x + a!, z + b!))); return near;
 }
 /** Street lamps are higher than the bridges and would stand through them. */
 export function lampsOut(s: Pick<StreetsFile, 'lamps' | 'decks'>): number[] { const below = belowTracks(s), gone = s.lamps.flatMap(([x, z], i) => (below(x, z) ? [i] : [])); s.lamps = s.lamps.filter(([x, z]) => !below(x, z)); return gone; }
@@ -77,7 +77,7 @@ export function raiseNorth(w: WaysFile): number {
 }
 
 if (import.meta.main) {
-  const { f } = flags(), path = baked('streets.json'), s = (await Bun.file(path).json()) as StreetsFile; if (!LAND_FINE) { console.log('rail-west.ts needs the new land: LAND=fine'); process.exit(1); } await layLand();
+  const { f } = flags(), path = baked('streets.json'), s = (await Bun.file(path).json()) as StreetsFile; if (!RAIL_FINE) { console.log('rail-west.ts needs the new land: LAND=fine'); process.exit(1); } await layLand();
   const { decks, carried, ends, tops, low } = tracksOver(s); console.log(`railway in the west: ${carried} bridges of streets gone, the tracks go over instead; ${ends} at the end of the data; ${tops} pieces of the bed with their new height`);
   if (low.length) { console.log(`TOO LOW at ${low.length} places (${ROOM} m wanted), for example ${low.slice(0, 4).join('; ')}. Are the dips in the land file?`); if (!f.force) process.exit(1); }
   s.decks = decks; const [gone, moved0] = footPiers(s), lamps = lampsOut(s), arms = armsOff(s); console.log(`columns below bridges: ${gone} gone with their bridge, ${moved0} with their foot on the new bed; ${lamps.length} street lamps taken out from below the new bridges, ${arms.length} signals there without their arm`);

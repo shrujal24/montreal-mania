@@ -2,10 +2,14 @@
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { toWorld } from '../../src/shared/geo-ref.ts';
+import { SHEET } from '../../src/shared/sheets.ts';
 import type { Frame } from './region-frame.ts';
 
+/** The terrace of the chalet on Mount Royal is bare, and the slope below it is kept low so that the city can be seen: no trees there, and only shrubs a little further down. */
+const lookout = (t: Float32Array): Float32Array => { const out: number[] = []; for (let i = 0; i < t.length; i += 3) { const x = t[i]! + 566, z = t[i + 1]! + 1300, along = x * 0.23 + z * 0.973, side = Math.abs(x * 0.973 - z * 0.23); let h = t[i + 2]!; if (along > -28 && along < 75 && side < 42 + Math.max(0, along) * 0.5) continue; if (along >= 75 && along < 230 && side < 80 + (along - 75) * 0.55) h = Math.min(h, 4.5); out.push(t[i]!, t[i + 1]!, h); } return new Float32Array(out); };
 /** x, z, height in metres of every tree of the city. */
 export async function cityTrees(raw: string): Promise<Float32Array> {
+  if (SHEET.id === 'montreal') return lookout(new Float32Array(await Bun.file(join(raw, '../montreal/crowns.bin')).arrayBuffer())); // tools/montreal/canopy.py
   const v = new DataView(await Bun.file(join(raw, 'trees/TOPO_TREE_WGS84.shp')).arrayBuffer()), n = (v.byteLength - 100) / 28, out = new Float32Array(n * 3), keep = join(raw, 'trees/heights.bin');
   for (let i = 0; i < n; i++) { const o = 108 + i * 28, ok = v.getInt32(o, true) === 1, [x, z] = ok ? toWorld(v.getFloat64(o + 12, true), v.getFloat64(o + 4, true)) : [1e9, 1e9]; out[i * 3] = x; out[i * 3 + 1] = z; }
   if (!(await Bun.file(keep).exists())) { // one column out of a table of 800 MB, read as a stream

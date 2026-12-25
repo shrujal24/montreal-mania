@@ -8,7 +8,7 @@ import { full } from './phone.ts';
 type Line = [keys: string[], what: string];
 /** Only where there is one. */ const LIFT = 'Take the elevator, when you stand at one';
 const KEYS: [string, Line[]][] = [
-  ['Moving', [[['W', 'A', 'S', 'D'], 'Walk. The arrow keys do the same'], [['Mouse'], 'Look around'], [['Shift'], 'Run'], [['Space'], 'Jump, or climb a car, a bench, a planter'], [['F'], 'Fly, and land again'], [['E', 'Q'], 'Up and down while flying'], [['E'], LIFT], [['T'], 'Take the tour, or leave it']]],
+  ['Moving', [[['W', 'A', 'S', 'D'], 'Walk. The arrow keys do the same'], [['Mouse'], 'Look around'], [['Shift'], 'Run'], [['Space'], 'Jump, or climb a car, a bench, a planter'], [['E'], 'Get into a car or onto a bike, and out again'], [['C'], 'At the wheel: from behind, or from the seat'], [['F'], 'Fly, and land again'], [['E', 'Q'], 'Up and down while flying'], [['E'], LIFT], [['T'], 'Take the tour, or leave it']]],
   ['The city', [[['M'], 'Map of the city, to see where you are or go elsewhere'], [['/'], 'Search the map'], [['1', '–', '9'], 'Straight to a well-known place'], [['Tab'], 'Menu: time, weather and settings'], [['[', ']'], 'Earlier, later. Hold to keep going'], [['R'], 'More rain, or snow in winter']]],
   ['The screen', [[['P'], 'Take a photo'], [['H'], 'Hide the HUD, or bring it back'], [['Esc'], 'Let go of the mouse, or close what is open'], [['?'], 'This list']]],
 ];

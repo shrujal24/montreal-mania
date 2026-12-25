@@ -27,7 +27,7 @@ export const OFFICERS: Officer[] = [
 const boneOf = (n: string): number => m.boneNames.indexOf(n), NAVY: C3 = [0.0135, 0.0185, 0.036], TROUSERS: C3 = [0.0105, 0.0142, 0.0265], BLACK: C3 = [0.0098, 0.01, 0.0108], RED: C3 = [0.33, 0.012, 0.016], WHITE: C3 = [0.72, 0.73, 0.74], RING: C3 = [0.3, 0.32, 0.35];
 
 const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? undefined : process.argv[i + 1]; }, slash = (s: string) => s.replace(/\/?$/, '/'), first = process.argv[2];
-const dir = slash(first && !first.startsWith('--') ? first : new URL('../../public/assets/people/', import.meta.url).pathname), base = slash(arg('base') ?? dir), only = arg('only')?.split(','), S = 1024, N = S * S;
+const dir = slash(first && !first.startsWith('--') ? first : Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url))), base = slash(arg('base') ?? dir), only = arg('only')?.split(','), S = 1024, N = S * S;
 const m = (await Bun.file(`${dir}people.json`).json()) as PeopleManifest, raw = (await Bun.file(`${base}people.json`).json()) as PeopleManifest, bones = (r: RegExp) => new Set(m.boneNames.flatMap((n, i) => (r.test(n) ? [i] : [])));
 const HEAD = bones(/^(head|jaw|neck)/), SKULL = bones(/^(head|jaw)/), ARM = bones(/^(upperArm|forearm)/), HAND = bones(/^(hand|thumb|index|fingers|phone)/), TRUNK = bones(/^(spine|clavicle|pelvis)/);
 

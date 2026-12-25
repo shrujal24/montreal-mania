@@ -23,7 +23,7 @@ export async function launch(opts: { width?: number; height?: number; uncapped?:
     userDataDir: dir,
     protocolTimeout: patient ? 0 : 240_000,
     args: [
-      '--enable-unsafe-webgpu', '--enable-webgpu-developer-features', '--use-angle=metal', '--ignore-gpu-blocklist',
+      '--enable-unsafe-webgpu', '--enable-webgpu-developer-features', `--use-angle=${process.platform === 'win32' ? 'd3d11' : 'metal'}`, ...(process.platform === 'win32' ? ['--force_high_performance_gpu'] : []), '--ignore-gpu-blocklist',
       '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
       ...(loud ? ['--enable-logging=stderr', '--log-level=0'] : []),
       '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',

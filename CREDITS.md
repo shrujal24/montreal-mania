@@ -1,5 +1,26 @@
 # Sources and licences
 
+This is Montréal, a changed version by SJ Studios (2026) of [Toronto by Houssam Haidar](https://github.com/hhaidar/toronto-simulator), under the same licence. Changed: the map, the landmarks, the signs, several cars, the opening.
+
+## Montréal
+
+> Streets, names, shops, parks and outlines © OpenStreetMap contributors, Open Database License (https://www.openstreetmap.org/copyright).
+>
+> Shapes of the buildings (Maquette 3D LOD2, 2020), property roll, roads, pavements, trees, lights, benches, address points and tree canopy: Ville de Montréal, https://donnees.montreal.ca, Creative Commons Attribution 4.0. Changed: simplified, turned and combined.
+>
+> Ground heights (HRDEM): Natural Resources Canada, Open Government Licence – Canada. Bike stations: BIXI Montréal.
+
+The files in `public/data/montreal` come from OpenStreetMap among others and are offered under the Open Database License 1.0.
+
+### Cars that others have modelled
+
+All four under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: fewer triangles, new materials, badges and makers' names taken off. No maker of cars has anything to do with this project.
+
+- [Bmw m4 low poly](https://sketchfab.com/3d-models/bmw-m4-low-poly-225b190bcaa5496ea9059162f01571f0) by Cosmo
+- [AUDI RS7 Free | Low Poly](https://sketchfab.com/3d-models/audi-rs7-free-low-poly-d54df8dbc0904a3980d0dd1a8095caf8) by Black Snow
+- [Mercedes Benz G-class W263](https://sketchfab.com/3d-models/mercedes-benz-g-class-w263-1a2a52b16cad4e618af347461817895c) by Lexyc16
+- [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, from the Khronos sample models
+
 Copyright 2026 [f+e](https://formandelement.com) – Built by [Houssam](https://haidar.io)
 
 The program, and all that is listed under *Made for this project*, stands under the Toronto Simulator License 1.0: see `LICENSE` (on the published site `LICENSE.txt`).
@@ -49,7 +70,7 @@ Overpass (© 2021 The Overpass Project Authors) and Jost (© 2020 The Jost Proje
 
 ## Made for this project
 
-All models of buildings, landmarks, vehicles, trees and street furniture, all room interiors, signs, advertisements and icons are made by the code in this folder. Real businesses appear by name only, in plain lettering, because the City's lists and the map have them there. No logos are used, and nothing here is endorsed by the places or companies it shows.
+All models of buildings, landmarks, vehicles (but the four cars named above), trees and street furniture, all room interiors, signs, advertisements and icons are made by the code in this folder. Real businesses appear by name only, in plain lettering, because the City's lists and the map have them there. No logos are used, and nothing here is endorsed by the places or companies it shows.
 
 ## Licence texts
 

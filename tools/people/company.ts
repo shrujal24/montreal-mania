@@ -11,7 +11,7 @@ import { Looks, LEGS, TOPS, openLook, wornOf, type Worn } from '../../src/world/
 import { loadPeople } from '../../src/world/people-assets.ts';
 import { abstains, suited } from '../../src/world/wardrobe.ts';
 
-const dir = new URL('../../public/assets/people/', import.meta.url).pathname, arg = (k: string, d: string): string => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]!; }, show = Number(arg('--show', '1'));
+const dir = Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url)), arg = (k: string, d: string): string => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]!; }, show = Number(arg('--show', '1'));
 globalThis.fetch = (async (u: string) => { const f = Bun.file(String(u)); return new Response((await f.exists()) ? await f.arrayBuffer() : null, { status: (await f.exists()) ? 200 : 404 }); }) as unknown as typeof fetch;
 const A = await loadPeople(dir), P = A.people, worn = wornOf(A, (await Bun.file(`${dir}wear.json`).json()) as Record<string, Worn>), hex = (n: number): string => (n ? `#${n.toString(16).padStart(6, '0')}` : 'as is');
 const ROLE: Record<number, number> = { [CREW.Friends]: WHO.Late, [CREW.Students]: WHO.Young, [CREW.Office]: WHO.Office, [CREW.Tourists]: WHO.Leisure, [CREW.Fans]: WHO.Late, [CREW.Family]: WHO.Shopper, [CREW.Elders]: WHO.Late, [CREW.Teens]: WHO.Young, [CREW.Night]: WHO.Night };

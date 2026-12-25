@@ -4,9 +4,9 @@ Everything beyond the [README](../README.md): hosting, all controls, how the cit
 
 ## Hosting
 
-The city is hosted on Cloudflare; `wrangler.jsonc` and the build have all the settings. It is served as plain files (Workers with static assets), without a program in between: requests to files are free and not counted there. It is at https://toronto.formandelement.com and https://toronto.haidar647.workers.dev.
+The city is hosted on Cloudflare; `wrangler.jsonc` and the build have all the settings. It is served as plain files (Workers with static assets), without a program in between: requests to files are free and not counted there.
 
-The project `toronto` in the dashboard is connected to this repository (*Settings > Build*): every push to `master` is built with `bun tools/build.ts` and put online with `npx wrangler deploy`. A first visit loads about 45 MB before the walk begins and more on the way. From this computer, without GitHub: `bunx wrangler@4 login` once, then `bun run deploy:cloudflare`. Later uploads only send files that have changed.
+To put it online from this computer: `bun run deploy:cloudflare`. A first visit loads about 45 MB before the walk begins and more on the way.
 
 What makes it fast:
 

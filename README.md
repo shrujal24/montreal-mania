@@ -1,67 +1,45 @@
-<p align="center">
-  <a href="https://toronto.formandelement.com"><img src="docs/logo.svg" alt="Toronto" width="760"></a>
-</p>
+# Montréal
 
-<p align="center">
-  A living, walkable downtown Toronto in your browser.<br>
-  Real streets, real buildings, ray-traced light, and people with somewhere to be.
-</p>
+A living, walkable downtown Montréal in your browser. Real streets, real buildings, ray-traced light, and people with somewhere to be.
 
-<p align="center">
-  <a href="https://toronto.formandelement.com"><strong>Visit the city</strong></a>
-  &nbsp;·&nbsp; <a href="docs/guide.md">Guide</a>
-  &nbsp;·&nbsp; <a href="CREDITS.md">Credits</a>
-</p>
-
-![The skyline from the harbour in the evening](docs/pictures/skyline.webp)
+**Based on [Toronto by Houssam Haidar](https://github.com/hhaidar/toronto-simulator)**, changed by SJ Studios.
 
 ## The city
 
-- **Place**: 5 by 2.6 km from Dufferin Street to Jarvis Street, with 12,400 buildings and the shops of December 2026
-- **Life**: streetcars, a working subway, rush hours, dog walkers, patios and nights out
-- **Light and weather**: every hour and every season, from clear mornings to fog, thunder and first snow
-- **Sound**: traffic, crowds, birds and rain, mixed live
+- **Place**: 3.7 by 2.9 km from the river to Mount Royal and Le Plateau, with Old Montréal, McGill, the lookout and the lit cross
+- **Life**: rush hours, buses, cyclists, roadworks with orange cones, terraces and nights out
+- **Light and weather**: every hour and every season
+- **Cars**: walk up to one, press `E` and drive
 
-<p align="center">
-  <img src="docs/pictures/city-hall.webp" alt="City Hall by day" width="49%">
-  <img src="docs/pictures/dundas-square.webp" alt="Yonge and Dundas on a rainy night" width="49%">
-</p>
+## Start it
 
-## Run it
+On Windows: double-click `Start Montreal.bat`. The first time it builds the city, which takes a minute or two.
+
+Anywhere else, with [Bun](https://bun.sh):
 
 ```sh
 bun install
-bun run dev      # http://localhost:3000
+bun run dev      # http://localhost:3000, for working on it
 ```
 
-`bun run build` writes the finished site to `dist/`, and `bun run start` serves it. Every push to `master` goes online by itself.
-
-The city needs WebGPU. It runs best in Chrome on a desktop with a graphics card or Apple silicon.
-
-## Get around
+`bun run build` writes the finished site to `dist/`, and `bun run start` serves it. The city needs WebGPU: Chrome or Edge on a computer with a graphics card runs it best.
 
 | Key | |
 | --- | --- |
 | `W` `A` `S` `D`, mouse | Walk and look |
 | `Shift` `Space` | Run, jump |
+| `E` | Into a car, and out again |
 | `F` | Fly or land |
 | `M` | Map |
-| `[` `]` | Earlier or later in the day |
-| `Tab` | Menu |
+| `T` | Camera tour |
+| `Tab` | Menu: time, weather, graphics |
 
-Game controllers and touch work too. All controls are in the [guide](docs/guide.md#getting-around).
-
-## Built with
-
-[PlayCanvas](https://playcanvas.com) on WebGPU, TypeScript and [Bun](https://bun.sh). Map data from the City of Toronto and OpenStreetMap, under the [licences named in the credits](CREDITS.md).
+How the map and the cars were made: [tools/montreal](tools/montreal/README.md).
 
 ## Licence
 
 [Toronto Simulator License 1.0](LICENSE): the terms of the AGPL 3, changed so that nobody may use the city for violence, violent games included.
 
 - You may use, change and share it. Whoever passes it on, or puts a changed version online, shares the source under the same licence.
-- Whatever is built on it shows its users "Based on Toronto by Houssam Haidar", with a link to this repository.
-- It is a licence of its own, not the AGPL, and the limit on use means that it is not open source in the usual sense.
+- Whatever is built on it shows its users "Based on Toronto by Houssam Haidar", with a link to the original.
 - Data, pictures, sounds, figures and libraries of others keep [their own licences](CREDITS.md).
-
-<p align="center"><sub>Copyright 2026 <a href="https://formandelement.com">f+e</a> · Built by <a href="https://haidar.io">Houssam</a></sub></p>

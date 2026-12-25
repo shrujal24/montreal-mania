@@ -22,15 +22,17 @@ import { flags } from '../lib/browser.ts';
 import { loadSite } from './extras/site.ts';
 import { Field, PointGrid, polysToSet, project, r3, yawOf } from './streets-geom.ts';
 import { baked, listFor } from '../lib/where.ts';
+import { SHEET } from '../../src/shared/sheets.ts';
 
 const LIST = listFor(join(import.meta.dir, 'bikeshare')), PATH = baked('streets.json'), { f } = flags(), OURS = /^bike_(share|ebike|dock|kiosk|map|smart)$/;
 
 // ---- the list ----
 if (f.fetch) {
-  const url = 'https://tor.publicbikesystem.net/ube/gbfs/v1/en/station_information', get = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; open-data-client)' } }); if (!get.ok) throw new Error(`${url}: ${get.status}`);
+  const MTL = SHEET.id === 'montreal', url = MTL ? 'https://gbfs.velobixi.com/gbfs/en/station_information.json' : 'https://tor.publicbikesystem.net/ube/gbfs/v1/en/station_information', get = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; open-data-client)' } }); if (!get.ok) throw new Error(`${url}: ${get.status}`);
   const rows = ((await get.json()) as { data: { stations: { station_id: string; name: string; lat: number; lon: number; capacity: number; physical_configuration?: string }[] } }).data.stations.filter((s) => { const [x, z] = toWorld(s.lat, s.lon); return x > WORLD.minX && x < WORLD.maxX && z > WORLD.minZ && z < WORLD.maxZ; });
   const line = (s: (typeof rows)[0]) => [s.station_id, s.name.replace(/\s+/g, ' ').replace(/ ?- ?SMART ?$/, '').trim(), s.lat.toFixed(6), s.lon.toFixed(6), s.capacity, /^SMART/.test(s.physical_configuration ?? 'SMART') ? 'panel' : 'kiosk'].join('\t');
-  await Bun.write(LIST, `# Bike Share Toronto stations on the map: number, name, latitude, longitude, docks, and whether a pay column stands there or only a panel. Made by tools/data/bikeshare.ts --fetch. Contains information licensed under the Open Government Licence – Toronto, see docs/credits/vehicles.md\n${rows.sort((a, b) => Number(a.station_id) - Number(b.station_id)).map(line).join('\n')}\n`);
+  if (MTL) for (const s of rows) { s.name = s.name.replace(/ ?\(.*\)$/, ''); s.physical_configuration = 'KIOSK'; }
+  await Bun.write(LIST, `# ${MTL ? 'BIXI Montréal' : 'Bike Share Toronto'} stations on the map: number, name, latitude, longitude, docks, and whether a pay column stands there or only a panel. Made by tools/data/bikeshare.ts --fetch. ${MTL ? 'BIXI open data (GBFS), see docs/montreal.md' : 'Contains information licensed under the Open Government Licence – Toronto, see docs/credits/vehicles.md'}\n${rows.sort((a, b) => Number(a.station_id) - Number(b.station_id)).map(line).join('\n')}\n`);
   console.log(`${rows.length} stations with ${rows.reduce((n, s) => n + s.capacity, 0)} docks`); process.exit(0);
 }
 interface Station { id: number; name: string; x: number; z: number; docks: number; kiosk: boolean }

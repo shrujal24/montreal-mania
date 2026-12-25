@@ -73,6 +73,7 @@ import { queensPark } from './queens-park.ts';
 import { rom } from './rom.ts';
 import { CAMPUS_NORTH } from './campus-north.ts';
 import { UOFT_CAMPUS } from './uoft-campus.ts';
+import { MONTREAL } from './montreal/index.ts';
 import { downtown, onSheet } from '../../shared/sheets.ts';
 import { LIBERTY_METRO, PAI_HOUSE, TO_NE_HOUSE } from './grounds.ts';
 import { loblaws } from './loblaws.ts';
@@ -91,4 +92,4 @@ export const LANDMARKS: LandmarkDef[] = [...downtown([
   hockeyHall, roundhouse, railwayPark, locomotives, canadaLife, fourSeasons, royalAlexandra, princessOfWales, tiffLightbox, walkOfFame, queenSpadina,
   queen299, cbcCentre, fire332, paiDuncan, toNeQueen, adelaide257, scotiabankTheatre, railyard, ...PETROL_STATIONS, ...THE_WELL, waveDeck, harbourTerrace, unionBuilding, dundasVideo, ...TMU, loblaws, ...CHURCHES_WEST, badiali, rolSanPlace, kingsPlace, cheesePlace, bangPlace, terroniPlace, banhPlace, gustoPlace, senatorPlace,
   ...WEST_SIDE.filter((l) => l.x > WORLD.minX), ...BENTWAY,
-]), ...onSheet('queenspark', [legislature, queensPark, rom, ...CAMPUS_NORTH, ...UOFT_CAMPUS])];
+]), ...onSheet('queenspark', [legislature, queensPark, rom, ...CAMPUS_NORTH, ...UOFT_CAMPUS]), ...onSheet('montreal', MONTREAL)];

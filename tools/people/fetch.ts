@@ -3,7 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const REPO = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/';
-export const RAW = new URL('../../data/raw/people/', import.meta.url).pathname;
+export const RAW = Bun.fileURLToPath(new URL('../../data/raw/people/', import.meta.url));
 
 async function pull(url: string, to: string): Promise<void> {
   if (existsSync(to)) return;

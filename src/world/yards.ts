@@ -28,8 +28,8 @@ export function addYards(s: StreetsFile, y: Yards | undefined): void {
   if (!y) return; const was = s.yards; if (was) { was.grass.push(...y.grass); was.lot.push(...y.lot); was.paved.push(...y.paved); was.sand.push(...y.sand); was.gravel.push(...y.gravel); was.things.push(...y.things); was.stalls.push(...y.stalls); was.lines.push(...y.lines); was.trees.push(...y.trees); } else s.yards = y;
   s.trees.push(...y.trees); s.furniture.push(...y.things); (s.stalls ??= []).push(...y.stalls); for (const p of y.lines) s.markings.push({ t: 0, p, w: 0.1, y: CURB_H + 0.003 });
 }
-/** How many files the ground between the houses of this sheet has, one for each square from east to west. */
-const SQUARES = Math.max(1, Math.round((WORLD.maxX - WORLD.minX) / (WORLD.maxZ - WORLD.minZ)));
+/** How many files the ground between the houses of this sheet has, one for each square from east to west. A file reaches 1638 m to either side of its middle, steps of 5 cm in 16 bits, and the map goes on for 60 m beyond its edge. */
+export const SQUARES = Math.max(1, Math.round((WORLD.maxX - WORLD.minX) / (WORLD.maxZ - WORLD.minZ)), Math.ceil((WORLD.maxX - WORLD.minX + 120) / 3200));
 export const ALL_YARDS: readonly string[] = Array.from({ length: SQUARES }, (_, k) => yardFile(k));
 /** All of them. */
 export const fetchAllYards = (): Promise<(Yards | undefined)[]> => Promise.all(ALL_YARDS.map((_, k) => fetchYards(k)));

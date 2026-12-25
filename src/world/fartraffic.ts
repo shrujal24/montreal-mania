@@ -29,7 +29,7 @@ const TYPES = 32, BOXES = TYPES, SHADES = TYPES + 1, POOLS = TYPES + 2, SPARKS =
 /** Half the width, height of the belt line and of the roof, where the cabin begins (from the middle, front = negative). */
 const HIGH: Partial<Record<number, readonly [number, number, number, number]>> = {
   [VT.Sedan]: [0.9, 0.93, 1.43, -0.95], [VT.Hatch]: [0.88, 0.95, 1.5, -1.0], [VT.Suv]: [0.94, 1.05, 1.7, -1.1], [VT.Taxi]: [0.9, 0.93, 1.45, -0.95], [VT.Pickup]: [1.0, 1.1, 1.86, -1.2], [VT.Van]: [1.02, 1.25, 2.45, -2.1], [VT.BoxTruck]: [1.2, 1.25, 3.3, -1.5], [VT.Bus]: [1.29, 1.35, 3.1, -6.0], [VT.Police]: [0.97, 1.05, 1.75, -1.1], [VT.Ambulance]: [1.1, 1.3, 2.75, -1.3],
-  [VT.Electric]: [0.92, 0.92, 1.44, -1.1], [VT.Crossover]: [0.95, 1.0, 1.62, -1.2], [VT.Fastback]: [0.94, 0.92, 1.44, -0.9], [VT.Supercar]: [0.97, 0.75, 1.17, -0.7], [VT.SuperGt]: [0.96, 0.82, 1.25, -0.3], [VT.FireEngine]: [1.25, 1.5, 3.2, -4.4], [VT.Chauffeur]: [1.02, 1.15, 1.9, -1.2], [VT.TallHatch]: [0.86, 0.98, 1.58, -1.15],
+  [VT.Electric]: [0.92, 0.92, 1.44, -1.1], [VT.Crossover]: [0.95, 1.0, 1.62, -1.2], [VT.Fastback]: [0.94, 0.95, 1.43, -1.0], [VT.Supercar]: [0.97, 0.87, 1.21, -1.3], [VT.SuperGt]: [0.93, 0.93, 1.39, -0.85], [VT.Wagon]: [0.92, 1.2, 1.95, -0.9], [VT.FireEngine]: [1.25, 1.5, 3.2, -4.4], [VT.Chauffeur]: [1.02, 1.15, 1.9, -1.2], [VT.TallHatch]: [0.86, 0.98, 1.58, -1.15],
   [VT.TramFront]: [1.27, 1.35, 3.45, -2.9], [VT.TramMid]: [1.27, 1.35, 3.45, -2.95], [VT.TramRear]: [1.27, 1.35, 3.45, -2.95], [TRAM]: [1.27, 1.35, 3.45, -14.9],
 };
 /** Those whose upper half is not all windows, and those with lit rooms for passengers. */

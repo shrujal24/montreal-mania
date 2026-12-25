@@ -6,6 +6,7 @@
  */
 import type { StreetsFile } from '../shared/city-types.ts';
 import { CURB_H } from '../shared/geo-ref.ts';
+import { SHEET } from '../shared/sheets.ts';
 import { cartPlaces } from '../shared/stands.ts';
 import type { Ctx } from './ctx.ts';
 import type { Doors } from './doors.ts';
@@ -20,8 +21,8 @@ import type { Walk } from './walk.ts';
 
 /** Where the beacon lies flat on the roof: how high, and how far in front of the middle; van, then pickup. */
 const ROOF = [2.505, 0.1, 1.921, -0.3];
-/** A trench along the curb, a utility box that somebody has opened, a scaffold with a way through under it, a crew at a manhole. */
-export const WORK = { Trench: 0, Box: 1, Scaffold: 2, Manhole: 3 } as const;
+/** A trench along the curb, a utility box that somebody has opened, a scaffold with a way through under it, a crew at a manhole; and, as everybody in Montréal knows them, cones around a closed piece of street with nobody there. */
+export const WORK = { Trench: 0, Box: 1, Scaffold: 2, Manhole: 3, Cones: 4 } as const;
 /** What somebody there has in both hands. */
 export const TOOL = { None: 0, Shovel: 1, Breaker: 2, Paddle: 3, Levers: 4 } as const;
 
@@ -38,12 +39,15 @@ export interface Site {
   /** Amber lamps that throw light on the street at night: x, y, z, seed of the flashing. */ amber: [number, number, number, number][]; /** Lamps under a roof. */ glow: [number, number, number][];
 }
 
-/** Nobody works on these days either. */ const FREE = ['01-01', '07-01', '12-25', '12-26'];
+const MTL = SHEET.id === 'montreal';
+/** Nobody works on these days either. */ const FREE = ['01-01', '07-01', '12-25', '12-26', ...(MTL ? ['06-24'] : [])];
 /** Ids of the vehicles of a crew; everything from 0x80000000 on has nobody inside. */ const CREW = 0xc0000000;
 /** So near a crew turns up, so far away it goes. */ const COME = 225, GO = 270;
-/** Metres from one site to the next. */ const APART = 260;
+/** Metres from one site to the next. */ const APART = MTL ? 125 : 260;
 /** What there is of each kind: for how many days, and how often at all; the last two not in winter. Those that stay longest choose first. */
-const ROTA: readonly (readonly [kind: number, days: number, chance: number])[] = [[WORK.Scaffold, 19, 1], [WORK.Trench, 6, 1], [WORK.Box, 3, 1], [WORK.Trench, 5, 0.45], [WORK.Manhole, 2, 0.6]];
+const ROTA: readonly (readonly [kind: number, days: number, chance: number])[] = MTL ? [...Array.from({ length: 4 }, () => [WORK.Scaffold, 19, 1] as const), ...Array.from({ length: 6 }, () => [WORK.Trench, 9, 1] as const), ...Array.from({ length: 11 }, () => [WORK.Cones, 9, 1] as const), ...Array.from({ length: 4 }, () => [WORK.Manhole, 5, 1] as const), [WORK.Box, 3, 1], [WORK.Box, 3, 1]]
+  : [[WORK.Scaffold, 19, 1], [WORK.Trench, 6, 1], [WORK.Box, 3, 1], [WORK.Trench, 5, 0.45], [WORK.Manhole, 2, 0.6]];
+/** The most there can be at a time. */ export const MOST_SITES = ROTA.length;
 
 /** Do they work at this hour? On weekdays by day; at night and at the weekend only the closure stays, with its lamps. */
 export const working = (kind: number, hour: number, weekday: number, storm: number): boolean => storm < 0.6 && weekday > 0 && weekday < 6 && (kind === WORK.Trench ? hour > 7 && hour < 17.5 : kind === WORK.Scaffold ? hour > 7.5 && hour < 16.5 : hour > 8 && hour < 16);
@@ -95,7 +99,7 @@ export class Works {
   private number(k: number, date: number): number { return Math.floor((date + Math.floor(hash2(this.wish.seed + 31, k) * ROTA[k]![1])) / ROTA[k]![1]); }
   /** Site i of row k: nowhere near those of the rows before it that are there on any of its days, and in another street. */
   private site(k: number, i: number): Site | null {
-    const key = i * 8 + k; let q = this.known.get(key); if (q !== undefined) return q; const [kind, days, chance] = ROTA[k]!, a = this.first(k, i), R = new Rand(Math.floor(hash2(this.wish.seed + k * 7, i) * 0x7fffffff)); q = null;
+    const key = i * 32 + k; let q = this.known.get(key); if (q !== undefined) return q; const [kind, days, chance] = ROTA[k]!, a = this.first(k, i), R = new Rand(Math.floor(hash2(this.wish.seed + k * 7, i) * 0x7fffffff)); q = null;
     if (R.next() < chance) {
       const others: Site[] = []; for (let j = 0; j < k; j++) for (let n = this.number(j, a); n <= this.number(j, a + days - 1); n++) { const o = this.site(j, n); if (o) others.push(o); }
       this.places ??= new Places(this); q = this.places.find(kind, R, (x, z) => others.every((o) => hypot(o.x - x, o.z - z) > APART), (street) => others.every((o) => o.street !== street)); if (q) { q.begins = a; q.ends = a + days - 1; }
@@ -103,7 +107,7 @@ export class Works {
     this.known.set(key, q); return q;
   }
   /** All sites of a date. */
-  on(date: number, winter = false): Site[] { const o: Site[] = []; for (let k = 0; k < (winter ? 3 : ROTA.length); k++) { const q = this.site(k, this.number(k, date)); if (q) o.push(q); } return o; }
+  on(date: number, winter = false): Site[] { const o: Site[] = []; for (let k = 0; k < (winter && !MTL ? 3 : ROTA.length); k++) { const q = this.site(k, this.number(k, date)); if (q) o.push(q); } return o; }
 
   /** Opens the sites, once it is known what day it is. */
   begin(folk: Peds): void {
@@ -177,12 +181,12 @@ class Places {
   /** Is anything in the way within r? */ private any(x: number, z: number, r: number): boolean { return this.near(this.stuff, this.X, this.Z, x, z, r); }
 
   find(kind: number, R: Rand, apart: (x: number, z: number) => boolean, other: (street: string) => boolean): Site | null {
-    const road = kind === WORK.Trench || kind === WORK.Manhole, from = road ? this.kerbs : kind === WORK.Box ? this.boxes : this.paths, n = this.w.net, w = this.w.walk, f = this.w.s.furniture; if (!from.length) return null;
+    const road = kind === WORK.Trench || kind === WORK.Manhole || kind === WORK.Cones, from = road ? this.kerbs : kind === WORK.Box ? this.boxes : this.paths, n = this.w.net, w = this.w.walk, f = this.w.s.furniture; if (!from.length) return null;
     for (let k = 0; k < 6000; k++) {
       const i = from[R.int(from.length)]!, x = road ? n.cx[i]! : kind === WORK.Box ? f[i]![1] : w.X[w.A[i]!]!, z = road ? n.cz[i]! : kind === WORK.Box ? f[i]![2] : w.Z[w.A[i]!]!;
       // more of them where more people come by; in the outer parts one would hardly see any
-      if (R.next() > 0.02 + Math.exp(-((x + 350) ** 2 + (z + 330) ** 2) / 950 ** 2) || !apart(x, z)) continue;
-      const q = kind === WORK.Trench ? this.trench(i, R) : kind === WORK.Manhole ? this.manhole(i, R) : kind === WORK.Box ? this.box(i, R) : this.scaffold(i, R); if (!q || !apart(q.x, q.z) || !other(q.street)) continue;
+      if (R.next() > 0.02 + (MTL ? Math.exp(-((x - 250) ** 2 + (z + 60) ** 2) / 1150 ** 2) : Math.exp(-((x + 350) ** 2 + (z + 330) ** 2) / 950 ** 2)) || !apart(x, z)) continue;
+      const q = kind === WORK.Trench ? this.trench(i, R) : kind === WORK.Manhole ? this.manhole(i, R) : kind === WORK.Box ? this.box(i, R) : kind === WORK.Cones ? this.cones(i, R) : this.scaffold(i, R); if (!q || !apart(q.x, q.z) || !other(q.street)) continue;
       let ok = true; for (let j = 0; j < this.shun.length; j += 3) if (hypot(this.shun[j]! - q.x, this.shun[j + 1]! - q.z) < this.shun[j + 2]!) ok = false; if (ok) return q;
     }
     return null;
@@ -243,6 +247,14 @@ class Places {
     p.put('w_barrier', long - 1.2, mid, 0, 0, { sx: q.park ? 0.95 : 1 });
     this.row(p, 'w_cone', K - W + 0.24, T + 2.4, long - 1, q.park ? 2.1 : 2.6, q.park ? [[v, 3.2], [h, 1.22]] : []);
     p.man(h - 1.55, mid + 0.25, 0.1, TOOL.None, [ACT.Idle, ACT.Guard, ACT.Idle, ACT.Drink]).man(h - 2.15, mid - 0.62, -0.5, TOOL.None, [ACT.Talk, ACT.Phone, ACT.Idle]); this.close(S, l, q, long, p, K, W); return S;
+  }
+
+  /** A closed piece of curb with a row of orange cones around it, a barrier, and a steel plate or a heap of gravel in the middle. Whoever put it there has gone. */
+  private cones(l: number, R: Rand): Site | null {
+    const size = R.range(0, 9), q = this.stretch(l, R, (park) => (park ? 17 : 27) + size); if (!q) return null; const K = q.kerb, W = q.wide, T = q.park ? 5 : 13, long = (q.park ? 17 : 27) + size, p = new Plan(this.w.s.edges[this.w.net.edge[l]!]!.name, WORK.Cones, q.x, q.z, q.tx, q.tz, long, K - W / 2, R), S = p.s, mid = K - W / 2 - (q.park ? 0 : 0.1), what = R.next();
+    this.taper(p, K, W, T, q.park ? 1.6 : 2.1, 'w_cone', 0); this.signs(p, K, q.park ? [['w_dig', -7]] : [['w_dig', -26], ['w_merge', -11]]); p.flash('w_barrel_lit', T + 1.3, mid);
+    this.row(p, 'w_cone', K - W + 0.24, T + 1.7, long - 0.6, 1.9, []); this.row(p, 'w_barrel', K - 0.45, T + 4, long - 2, 5.5, []); const m = (T + long) / 2 + 1; if (what < 0.45) p.put('w_plate', m, mid, 0, R.range(-0.06, 0.06)); else if (what < 0.75) p.put('w_gravel', m, mid, 0, R.next() * 6, { sx: 0.8 }); else p.put('w_barrier', m, mid, 0, Math.PI / 2 + R.range(-0.5, 0.5), { sx: 0.95 });
+    p.put('w_barrier', long - 0.7, mid, 0, 0, { sx: q.park ? 0.95 : 1 }).put('w_cone', long + 0.1, K - W + 0.4, 0, 2); this.close(S, l, q, long, p, K, W); return S;
   }
 
   /** One of the grey cabinets on the sidewalk, open, behind a small folding guard; people get by on one side of it. */

@@ -3,6 +3,7 @@
  * its real size. Shapes, colours and wording follow the City's signs and the Ontario Traffic Manual; the lettering is our own and no
  * emblem of the City or of a neighbourhood is copied: where the real panel has one, ours says the name in the same colours.
  */
+import { FRENCH, plaque } from '../../src/shared/french.ts';
 import { PANEL } from '../../src/world/roadsigns-types.ts';
 import { brushed, inkOf, noise, panel, put, rr, type Face, type G } from './draw.ts';
 import { BOLD, line, make, NAME, txt, wear, type Bit, type Draw, type RoadPicture } from './road-kit.ts';
@@ -19,6 +20,11 @@ function name([main, type, dir, w]: string[], id: string): RoadPicture {
     const low = /[gjpqy]/.test(main!) ? 0.055 * H : 0; line(g, bits, cap * 0.34, W / 2, H * 0.81 - low, W - 0.075 * m, 0.84, '#fbfbf8'); wear(g, W, H, m, q, 0.8);
   });
 }
+/** plaque|full name|width: a white plate of the City of Montréal, the kind of street small above its name, a red bar at the side. Its emblem is left out. */
+const plaqueArt = ([full, w]: string[], id: string): RoadPicture => make(id, Number(w), PANEL.name, 300, false, '#f6f6f2', (g, W, H, m, q) => {
+  const [kind, name] = plaque(full!), bar = 0.05 * m; g.fillStyle = '#f6f6f2'; g.fillRect(0, 0, W, H); g.fillStyle = '#d5232e'; g.fillRect(0, 0, bar, H); g.strokeStyle = '#1b1d21'; g.lineWidth = 0.004 * m; g.strokeRect(0.004 * m, 0.004 * m, W - 0.008 * m, H - 0.008 * m);
+  const cx = (W + bar) / 2, room = W - bar - 0.07 * m, low = /[gjpqy]/.test(name) ? 0.04 * H : 0; if (kind) line(g, [{ t: kind, f: { f: 'overpass', w: 600 }, cap: 0.15 * H }], 0, cx, H * 0.3, room, 0.95, '#1b1d21'); line(g, [{ t: name, f: BOLD, cap: (kind ? 0.36 : 0.45) * H }], 0, cx, H * (kind ? 0.82 : 0.7) - low, room, 0.92, '#121316'); wear(g, W, H, m, q, 0.7);
+});
 /** Outline of the upper panel: straight below, an arch above, highest in the middle. */
 const arch = (g: G, W: number, H: number, inset = 0): void => { const e = H * 0.64, r = H * 0.09, i = inset; g.beginPath(); g.moveTo(i, H - i); g.lineTo(i, H - e + r + i); g.quadraticCurveTo(i, H - e + i, r + i, H - e - r * 0.2 + i); g.quadraticCurveTo(W / 2, -H * 0.27 + i * 1.6, W - r - i, H - e - r * 0.2 + i); g.quadraticCurveTo(W - i, H - e + i, W - i, H - e + r + i); g.lineTo(W - i, H - i); g.closePath(); };
 const JO = (w: number, ls = 0, up = false): Face => ({ f: 'jost', w, ls, up }), WIDE: Face = { f: 'archivo', w: 600, st: 'expanded', ls: 0.02 }, SERIF: Face = { f: 'playfair', w: 700 };
@@ -74,11 +80,12 @@ function acorn([main, type, dir, w]: string[], id: string): RoadPicture {
 }
 
 // ---- on the arm of the signal --------------------------------------------------------------------------------------------------------------------
-const armName = ([main, type, dir, w]: string[], id: string): RoadPicture => make(id, Number(w), 0.33, 230, true, '#1743a8', (g, W, H, m, q) => {
-  g.fillStyle = '#1743a8'; rr(g, 0, 0, W, H, 0.03 * m); g.fill(); g.strokeStyle = '#f4f6fa'; g.lineWidth = 0.009 * m; rr(g, 0.014 * m, 0.014 * m, W - 0.028 * m, H - 0.028 * m, 0.022 * m); g.stroke();
+const ARM = FRENCH ? '#0f6a43' : '#1743a8';
+const armName = ([main, type, dir, w]: string[], id: string): RoadPicture => make(id, Number(w), 0.33, 230, true, ARM, (g, W, H, m, q) => {
+  g.fillStyle = ARM; rr(g, 0, 0, W, H, 0.03 * m); g.fill(); g.strokeStyle = '#f4f6fa'; g.lineWidth = 0.009 * m; rr(g, 0.014 * m, 0.014 * m, W - 0.028 * m, H - 0.028 * m, 0.022 * m); g.stroke();
   const cap = 0.53 * H, small = cap * 0.6, bits: Bit[] = [{ t: main!, f: BOLD, cap }]; if (type) bits.push({ t: type, f: BOLD, cap: small, up: cap - small }); if (dir) bits.push({ t: dir, f: BOLD, cap });
   line(g, bits, cap * 0.32, W / 2, H * (/[gjpqy]/.test(main!) ? 0.735 : 0.765), W - 0.14 * m, 0.9, '#fbfcff'); wear(g, W, H, m, q, 0.7); g.fillStyle = '#9ba3ad'; for (const x of [0.045 * m, W - 0.045 * m]) for (const y of [0.05 * m, H - 0.05 * m]) { g.beginPath(); g.arc(x, y, 0.008 * m, 0, 7); g.fill(); }
 });
 
-const PAINT: Record<string, (a: string[], id: string) => RoadPicture> = { name, top, zh, digit, cast, acorn, arm: armName, ...TRAFFIC, ...TRANSIT, ...CURB, ...HIGHWAY };
+const PAINT: Record<string, (a: string[], id: string) => RoadPicture> = { plaque: plaqueArt, name, top, zh, digit, cast, acorn, arm: armName, ...TRAFFIC, ...TRANSIT, ...CURB, ...HIGHWAY };
 export function roadPicture(id: string): RoadPicture { const [kind, ...a] = id.split('|') as [string, ...string[]], f = PAINT[kind]; if (!f) throw new Error(`no such road sign: ${id}`); return f(a, id); }

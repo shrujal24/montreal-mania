@@ -10,7 +10,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { type PeopleAssets, type PersonModel, loadPeople } from '../../src/world/people-assets.ts';
 
-const dir = process.argv[2] ?? new URL('../../public/assets/people/', import.meta.url).pathname;
+const dir = process.argv[2] ?? Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url));
 globalThis.fetch = (async (u: string) => { const f = Bun.file(String(u)); return new Response((await f.exists()) ? await f.arrayBuffer() : null, { status: (await f.exists()) ? 200 : 404 }); }) as unknown as typeof fetch;
 const t0 = performance.now(), A: PeopleAssets = await loadPeople(dir), ms = performance.now() - t0;
 

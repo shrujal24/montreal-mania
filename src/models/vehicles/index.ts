@@ -11,6 +11,7 @@ import { type Cabin, type CabinKind, cabinBehind, CABINS, cabinIndex } from './k
 import { VM } from './kit/mats.ts';
 import { placed } from './kit/wear.ts';
 import { airlinerMassing, ferryMassing, sailboatMassing } from './massing.ts';
+import { modelled } from './modelled.ts';
 import { pickup } from './pickup.ts';
 import { airportEnd, airportMid, trainCab } from './rail-cabs.ts';
 import { trainCoach, trainLoco } from './rail.ts';
@@ -27,7 +28,7 @@ import { supergt } from './supergt.ts';
 import { chauffeur } from './chauffeur.ts';
 import { van } from './van.ts';
 
-export const VEHICLE_IDS = ['sedan', 'hatch', 'suv', 'taxi', 'pickup', 'van', 'boxtruck', 'bus', 'streetcar_front', 'streetcar_mid', 'streetcar_rear', 'police', 'ambulance', 'cyclist', 'train_loco', 'train_coach', 'ferry', 'sailboat', 'airliner', 'electric', 'crossover', 'fastback', 'train_cab', 'airport_end', 'airport_mid', 'supercar', 'supergt', 'fireengine', 'chauffeur', 'tallhatch'] as const;
+export const VEHICLE_IDS = ['sedan', 'hatch', 'suv', 'taxi', 'pickup', 'van', 'boxtruck', 'bus', 'streetcar_front', 'streetcar_mid', 'streetcar_rear', 'police', 'ambulance', 'cyclist', 'train_loco', 'train_coach', 'ferry', 'sailboat', 'airliner', 'electric', 'crossover', 'fastback', 'train_cab', 'airport_end', 'airport_mid', 'supercar', 'supergt', 'fireengine', 'chauffeur', 'tallhatch', 'wagon'] as const;
 export type VehicleId = (typeof VEHICLE_IDS)[number];
 /** Models that the simulation does not number: bikes on which somebody from the crowd sits, and the tall hatchback with grey cladding, which two in five of them wear (living.ts). `buildVehicle` makes them like the others. */
 export const BIKE_IDS = ['bicycle', 'rental', 'patrol', 'tallhatch_clad'] as const;
@@ -52,6 +53,10 @@ const PANELS: Tint[] = [t(78, 0.93, 0.4, 0.09), t(22, 0.4, 0.72, 0.24)];
 const LOUD: Tint[] = [t(20, 0.72, 0.03, 0.035), t(15, 0.95, 0.72, 0.03), t(13, 0.93, 0.33, 0.03), t(12, 0.88, 0.885, 0.88), t(11, 0.03, 0.032, 0.036), t(9, 0.03, 0.2, 0.62), t(8, 0.3, 0.31, 0.33), t(7, 0.42, 0.68, 0.05), t(5, 0.03, 0.24, 0.13)];
 const BLACK: Tint[] = [t(1, 0.022, 0.023, 0.026)], FIXED: Tint[] = [t(1, 1, 1, 1)], /** Grey as in the city; the last one of the 64 is black, with the white doors that is what the province drives. A scene asks for it with PROVINCE. */ PATROL: Tint[] = [t(63, 0.3, 0.305, 0.32), t(1, 0.022, 0.023, 0.026)];
 
+/** What people paint a large square one. */
+const SOBER: Tint[] = [t(40, 0.022, 0.023, 0.026), t(16, 0.86, 0.87, 0.87), t(16, 0.2, 0.21, 0.225), t(12, 0.5, 0.51, 0.52), t(6, 0.05, 0.12, 0.08), t(5, 0.03, 0.05, 0.13), t(5, 0.4, 0.36, 0.28)];
+/** The one that somebody modelled, if its file has come (fetchModelled), else the drawn one. */ const given = (id: string, drawn: (lod: number) => Geo) => (lod: number): Geo => modelled(id, lod) ?? drawn(lod);
+
 interface Spec { make(lod: number): Geo; size: [length: number, width: number, /** Top of the body, if something thin reaches above it. */ top?: number]; tints: Tint[]; /** One mesh for every level. */ plain?: boolean }
 const SPEC: Record<ModelId, Spec> = {
   sedan: { make: sedan, size: [4.8, 1.84], tints: CAR_TINTS }, hatch: { make: hatch, size: [4.25, 1.79], tints: CAR_TINTS }, suv: { make: suv, size: [4.7, 1.9], tints: CAR_TINTS },
@@ -61,8 +66,9 @@ const SPEC: Record<ModelId, Spec> = {
   police: { make: police, size: [5.05, 1.99], tints: PATROL }, ambulance: { make: ambulance, size: [6.7, 2.2], tints: FIXED }, cyclist: { make: cyclist, size: [1.78, 0.6], tints: JACKETS }, bicycle: { make: bicycle, size: [1.75, 0.6], tints: FRAMES }, rental: { make: rental, size: [1.79, 0.62], tints: PANELS },
   patrol: { make: patrolBike, size: [1.75, 0.6], tints: [t(1, 0.03, 0.032, 0.036)] },
   train_loco: { make: trainLoco, size: [20.7, 3.15], tints: FLEET_TINTS.engine }, train_coach: { make: trainCoach, size: [25.91, 3], tints: FLEET_TINTS.coach }, train_cab: { make: trainCab, size: [25.91, 3], tints: FLEET_TINTS.cab }, airport_end: { make: airportEnd, size: [25.91, 3.2], tints: FLEET_TINTS.airEnd }, airport_mid: { make: airportMid, size: [25.91, 3.2], tints: FLEET_TINTS.airMid },
-  electric: { make: electric, size: [4.72, 1.85], tints: CAR_TINTS }, crossover: { make: crossover, size: [4.75, 1.91], tints: CAR_TINTS }, fastback: { make: fastback, size: [4.71, 1.91], tints: CAR_TINTS },
-  supercar: { make: supercar, size: [4.58, 1.99], tints: LOUD }, supergt: { make: supergt, size: [4.64, 1.98], tints: LOUD }, fireengine: { make: fireengine, size: [9.4, 2.46], tints: FIXED }, chauffeur: { make: chauffeur, size: [5.34, 2.04], tints: BLACK },
+  electric: { make: electric, size: [4.72, 1.85], tints: CAR_TINTS }, crossover: { make: crossover, size: [4.75, 1.91], tints: CAR_TINTS }, fastback: { make: given('fastback', fastback), size: [5.01, 1.91], tints: CAR_TINTS },
+  supercar: { make: given('supercar', supercar), size: [4.6, 1.98], tints: LOUD }, supergt: { make: given('supergt', supergt), size: [4.79, 1.89], tints: LOUD }, fireengine: { make: fireengine, size: [9.4, 2.46], tints: FIXED }, chauffeur: { make: chauffeur, size: [5.34, 2.04], tints: BLACK },
+  wagon: { make: given('wagon', suv), size: [4.66, 1.86], tints: SOBER },
   tallhatch: { make: tallhatch, size: [4.35, 1.77], tints: TALLHATCH_TINTS }, tallhatch_clad: { make: tallhatchClad, size: [4.35, 1.77], tints: TALLHATCH_TINTS },
   // massing only: the simulation never sends these three, boats and aircraft at the harbour come from src/render/water
   ferry: { make: ferryMassing, size: [38, 9], tints: FIXED, plain: true }, sailboat: { make: sailboatMassing, size: [9, 3], tints: FIXED, plain: true }, airliner: { make: airlinerMassing, size: [32.8, 28.4], tints: FIXED, plain: true },

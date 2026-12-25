@@ -29,7 +29,7 @@ const NATIVE = 4, SCREEN = 8.4e6;
 interface Preset { min: number; max: number; start: number; /** Follow a fast screen all the way instead of settling for a steady 60. */ race?: boolean }
 /** Phones and tablets stay on the lower rungs: above, the pictures the renderer works in would need more memory than such a device gives a page. */
 const SMALL: Record<QualityId, Preset> = { auto: { min: 0, max: 3, start: 0 }, performance: { min: 0, max: 1, start: 0 }, balanced: { min: 0, max: 3, start: 1 }, ultra: { min: 0, max: 4, start: 3 } };
-const PRESETS: Record<QualityId, Preset> = LEAN ? SMALL : { auto: { min: 0, max: 10, start: 7 }, performance: { min: 0, max: 5, start: 4, race: true }, balanced: { min: 0, max: 6, start: 6 }, ultra: { min: 5, max: 10, start: 9 } };
+const PRESETS: Record<QualityId, Preset> = LEAN ? SMALL : { /* light on purpose: a laptop keeps its fans quiet, and whoever wants more picks Ultra in the menu */ auto: { min: 0, max: 6, start: 3 }, performance: { min: 0, max: 5, start: 4, race: true }, balanced: { min: 0, max: 6, start: 6 }, ultra: { min: 5, max: 10, start: 9 } };
 /** Below 60 frames a second everything gives way; to follow a faster screen the picture only gets a little softer. */
 const FLOOR = 1000 / 60;
 /** Seconds between two tries of the full rate: after a failure this long, then twice as long each time, so that nobody sees the picture go to and fro. */

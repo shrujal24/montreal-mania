@@ -2,4 +2,6 @@
 import { el } from './dom.ts';
 
 const to = (href: string, name: string, label?: string): HTMLElement => el('a', '', { href, target: '_blank', rel: 'noopener', 'aria-label': label }, name), bar = (): HTMLElement => el('i', '', { 'aria-hidden': 'true' });
-export const made = (cls = ''): HTMLElement => el('p', `th-made ${cls}`.trim(), null, el('span', '', null, 'Copyright 2026 ', to('https://formandelement.com', 'f+e')), bar(), el('span', '', null, 'Built by ', to('https://haidar.io', 'Houssam')), bar(), el('span', '', null, to('https://github.com/hhaidar/toronto-simulator', 'GitHub', 'Source on GitHub')));
+/** Where the source of this version lies; empty until it is published. */
+const SOURCE: string = '';
+export const made = (cls = ''): HTMLElement => el('p', `th-made ${cls}`.trim(), null, el('span', '', null, 'Based on ', to('https://github.com/hhaidar/toronto-simulator', 'Toronto by Houssam Haidar', 'Toronto by Houssam Haidar, the original simulator')), bar(), el('span', '', null, to('https://haidar.io', 'Houssam'), ' · ', to('https://formandelement.com', 'f+e')), ...(SOURCE ? [bar(), el('span', '', null, to(SOURCE, 'GitHub', 'Source of the Montréal version on GitHub'))] : []));

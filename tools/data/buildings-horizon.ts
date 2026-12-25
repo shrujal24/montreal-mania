@@ -2,6 +2,7 @@
  * The city beyond the modelled square, for the skyline seen from the lake and from the CN Tower: plain blocks from the
  * city-wide 2025 survey. Silhouettes only: one outline, one height, one colour per block.
  */
+import { SHEET } from '../../src/shared/sheets.ts';
 import type { BuildingRec, RGB } from '../../src/shared/city-types.ts';
 import { WORLD } from '../../src/shared/geo-ref.ts';
 import { asOuter, bounds, centroid, despike, fromRings, hash32, isSimple, rasterize, ringArea, simplifyRing, subtract, type Grid, type Ring, type Shape } from './buildings-geom.ts';
@@ -106,5 +107,5 @@ export function bakeHorizon(near: BuildingRec[], log: (s: string) => void): Hori
     blocks.push({ outer: r, y1: Math.round(p.y1 * 10) / 10, wall });
   }
   log(`horizon: ${all.length} parts over ${MIN_H} m, ${twice} filed twice or already modelled, ${blocks.length} of ${kept.length} blocks kept, ${blocks.reduce((a, b) => a + b.outer.length / 2, 0)} walls, tallest ${Math.max(...best.map((b) => b.h))} m`);
-  return { version: 1, attribution: 'Contains information licensed under the Open Government Licence – Toronto (City of Toronto, 3D Massing 2025).', blocks };
+  return { version: 1, attribution: SHEET.id === 'montreal' ? 'Outlines © OpenStreetMap contributors (ODbL).' : 'Contains information licensed under the Open Government Licence – Toronto (City of Toronto, 3D Massing 2025).', blocks };
 }

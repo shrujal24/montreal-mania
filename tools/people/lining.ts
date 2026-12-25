@@ -11,7 +11,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { loadPeople, type PeopleManifest, type PersonModel, personLayout } from '../../src/world/people-assets.ts';
 
-const arg = process.argv.slice(2), dir = `${arg[0] && !arg[0].startsWith('--') ? arg[0] : new URL('../../public/assets/people', import.meta.url).pathname}/`, only = arg.includes('--only') ? new Set(arg[arg.indexOf('--only') + 1]!.split(',')) : null, check = arg.includes('--check');
+const arg = process.argv.slice(2), dir = `${arg[0] && !arg[0].startsWith('--') ? arg[0] : Bun.fileURLToPath(new URL('../../public/assets/people', import.meta.url))}/`, only = arg.includes('--only') ? new Set(arg[arg.indexOf('--only') + 1]!.split(',')) : null, check = arg.includes('--check');
 const odd = arg.find((a) => a.startsWith('--') && !['--only', '--check'].includes(a)); if (odd) throw new Error(`lining.ts does not know ${odd}`); // (it writes into the finished files)
 globalThis.fetch = (async (u: string) => new Response(await Bun.file(String(u)).arrayBuffer())) as unknown as typeof fetch;
 const manifest = (await Bun.file(`${dir}people.json`).json()) as PeopleManifest, A = await loadPeople(dir), HEAD = manifest.boneNames.map((q) => /^(head|jaw|phone)$/.test(q));

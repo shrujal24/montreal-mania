@@ -24,7 +24,7 @@ import { restsOn } from './shape.ts';
 import { type Mesh, skinMatrices, skinPoints } from './skin.ts';
 
 const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? undefined : process.argv[i + 1]; };
-const dir = resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : new URL('../../public/assets/people', import.meta.url).pathname), out = resolve(arg('out') ?? dir), only = arg('only')?.split(',');
+const dir = resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : Bun.fileURLToPath(new URL('../../public/assets/people', import.meta.url))), out = resolve(arg('out') ?? dir), only = arg('only')?.split(',');
 const m = JSON.parse(readFileSync(join(dir, 'people.json'), 'utf8')) as PeopleManifest, nodes = m.boneNames.length + 1, mine = new Set(LATER.map((s) => s.name)), first = m.clips.findIndex((c) => mine.has(c.name)), clips = first < 0 ? m.clips : m.clips.slice(0, first);
 if (first >= 0 && m.clips.slice(first).some((c) => !mine.has(c.name))) throw new Error('clips of others stand behind those of this step: build again, then board.ts, then this');
 const count = (list: { frames: number }[]) => list.reduce((a, c) => a + c.frames, 0), old = count(m.clips), kept = count(clips), frames = kept + count(LATER);

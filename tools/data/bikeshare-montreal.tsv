@@ -1,0 +1,70 @@
+# BIXI Montréal stations on the map: number, name, latitude, longitude, docks, and whether a pay column stands there or only a panel. Made by tools/data/bikeshare.ts --fetch. BIXI open data (GBFS), see docs/montreal.md
+3	Clark / Ontario	45.510580	-73.566851	19	kiosk
+15	Métro Berri-UQAM	45.514250	-73.561497	15	kiosk
+19	Métro Sherbrooke	45.518093	-73.568026	27	kiosk
+24	Notre-Dame / St-Gabriel	45.507173	-73.555087	11	kiosk
+25	de la Commune / Place Jacques-Cartier	45.507610	-73.551836	81	kiosk
+26	de Maisonneuve / Mansfield	45.502061	-73.573487	27	kiosk
+34	Viger / Chenneville	45.505382	-73.560937	37	kiosk
+35	de la Commune / St-Sulpice	45.504242	-73.553469	47	kiosk
+40	Métro Square-Victoria-OACI	45.501158	-73.560831	21	kiosk
+49	Robert-Bourassa / St-Maurice	45.498484	-73.560845	23	kiosk
+55	Place du Canada	45.497796	-73.568251	23	kiosk
+59	Cathcart / Mansfield	45.501188	-73.570455	27	kiosk
+62	Métro Peel	45.500380	-73.575070	33	kiosk
+68	de Maisonneuve / Aylmer	45.505173	-73.570652	37	kiosk
+86	Chomedey / Ste-Catherine	45.491017	-73.582846	39	kiosk
+106	de Maisonneuve / Aylmer	45.505386	-73.570432	21	kiosk
+107	Square-Victoria	45.502085	-73.562941	37	kiosk
+111	de Maisonneuve / de Bleury	45.507101	-73.569077	36	kiosk
+148	Métro Lucien-L'Allier	45.494922	-73.571206	21	kiosk
+151	McGill College / de Maisonneuve	45.502748	-73.572630	61	kiosk
+165	Marché St-Jacques	45.520650	-73.563906	53	kiosk
+179	Duluth / St-Denis	45.520628	-73.575949	15	kiosk
+187	McGill / Place d'Youville	45.500015	-73.556253	29	kiosk
+207	Milton / St-Laurent	45.512902	-73.570633	21	kiosk
+209	des Pins / St-Laurent	45.515228	-73.575096	23	kiosk
+210	Duluth / de l'Esplanade	45.515085	-73.581086	27	kiosk
+290	du Séminaire / de la Montagne	45.492108	-73.562463	39	kiosk
+291	de la Montagne / Notre-Dame	45.492913	-73.564688	23	kiosk
+301	Notre-Dame / St-Martin	45.488302	-73.568718	19	kiosk
+302	Métro Place-d'Armes	45.506256	-73.559663	27	kiosk
+363	Place de la Paix	45.509290	-73.562416	27	kiosk
+381	Ottawa / du Séminaire	45.491295	-73.561599	23	kiosk
+390	Parc Hilda-Ramacière	45.515967	-73.571692	35	kiosk
+404	Prince-Arthur / St-Urbain	45.512523	-73.573807	23	kiosk
+426	Ste-Catherine / Union	45.503704	-73.569415	37	kiosk
+504	de Bleury / de Maisonneuve	45.507146	-73.568502	21	kiosk
+512	Peel / St-Jacques	45.495791	-73.564493	27	kiosk
+559	de Maisonneuve / Mansfield	45.502386	-73.573338	19	kiosk
+563	des Vraquiers / Ottawa	45.489727	-73.564063	15	kiosk
+571	Place Jean-Paul-Riopelle	45.503069	-73.560652	23	kiosk
+575	William / Robert-Bourassa	45.497165	-73.559330	21	kiosk
+581	des Barges / des Bassins	45.488709	-73.563606	19	kiosk
+582	de Maisonneuve / St-Laurent	45.510789	-73.565374	37	kiosk
+586	Bishop / de Maisonneuve	45.497204	-73.577765	35	kiosk
+594	St-Hubert / de Maisonneuve	45.516132	-73.560497	23	kiosk
+608	McTavish / Sherbrooke	45.502776	-73.575894	54	kiosk
+822	Place Émilie-Gamelin	45.515868	-73.560084	23	kiosk
+823	Cégep du Vieux-Montréal	45.514012	-73.565987	15	kiosk
+834	Métro St-Laurent	45.510748	-73.565121	24	kiosk
+839	Square Viger	45.512168	-73.554816	29	kiosk
+873	Place Ville-Marie	45.502183	-73.568254	33	kiosk
+888	Complexe Desjardins	45.507885	-73.563151	41	kiosk
+914	St-Antoine / de la Montagne	45.495530	-73.568374	19	kiosk
+915	Roy / St-Laurent	45.515652	-73.575774	23	kiosk
+929	REM McGill	45.502290	-73.573264	27	kiosk
+930	Stanley / René-Lévesque	45.497876	-73.570716	39	kiosk
+934	St-Antoine / Robert-Bourassa	45.499970	-73.563038	31	kiosk
+960	Roy / St-André	45.521563	-73.570456	23	kiosk
+966	Jeanne-Mance / Sherbrooke	45.509300	-73.571077	25	kiosk
+971	de la Porte-de-Québec / St-André	45.513278	-73.550597	23	kiosk
+980	Wellington / Queen	45.497704	-73.555344	21	kiosk
+1061	Métro Champ-de-Mars	45.510349	-73.556686	37	kiosk
+1062	Place des Montréalaises	45.508825	-73.555984	17	kiosk
+1074	de la Commune / Berri	45.510606	-73.550132	53	kiosk
+1146	de Maisonneuve / Mackay	45.496431	-73.578845	19	kiosk
+1150	de l'Inspecteur / Notre-Dame	45.497117	-73.562328	19	kiosk
+1183	Metcalfe / Ste-Catherine	45.500836	-73.572406	45	kiosk
+1223	Milton / Clark	45.512570	-73.570595	29	kiosk
+1240	Jeanne-Mance / René-Lévesque	45.506544	-73.564681	53	kiosk

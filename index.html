@@ -3,38 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A living, ray-traced downtown Toronto you can walk around in.">
-<title>Toronto</title>
+<meta name="description" content="A living, ray-traced downtown Montréal you can walk, cycle and drive around in. Based on Toronto by Houssam Haidar.">
+<title>Montréal</title>
 <meta name="theme-color" content="#F4F0E4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F2A58" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="/assets/icon.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1a2b'/%3E%3Cpath d='M15.4 3h1.2l.5 9.2h-2.2zM12 12.6c0-1 1.8-1.6 4-1.6s4 .6 4 1.6-1.8 2-4 2-4-1-4-2zM14.6 14.4h2.8l2.6 14.1h-8z' fill='%23f4f1ea'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1a2b'/%3E%3Cpath d='M15 5h2v5h5v2h-5v5h-2v-5h-5v-2h5zM3 27c4-1 7-9 13-9s9 8 13 9z' fill='%23f4f1ea'/%3E%3C/svg%3E">
 <style>
 html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #view{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none}
-/* the card of the start screen with the name on it, until the program is here: same place, same size as in src/ui/hud.css */
-#first{--u:clamp(15px,calc(3.6px + 1.35vmin),32px);--t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-left,0px);position:absolute;inset:0;overflow:hidden;background:#DCD6C7;color:#16191C}
-#first div{position:absolute;box-sizing:border-box;left:max(var(--u)*1.5,var(--l));top:max(var(--u)*1.5,var(--t));width:calc(var(--u)*26);height:calc(100% - var(--u)*3);padding:calc(var(--u)*1.5);border-radius:calc(var(--u)*.7);background:#F4F0E4;box-shadow:0 0 0 1px rgba(22,25,28,.1),0 calc(var(--u)*.9) calc(var(--u)*2.6) rgba(20,24,40,.2)}
-#first svg{display:block;height:calc(var(--u)*2.35);animation:wait 1.1s .5s ease-in-out infinite alternate}
-@keyframes wait{to{opacity:.35}}
-@media (pointer:coarse){#first{--u:clamp(15px,calc(9.5px + .9vmin),21px)}}
-@media (min-aspect-ratio:1/1) and (max-height:760px){#first div{left:max(var(--u),var(--l));top:max(var(--u),var(--t));height:calc(100% - var(--u)*2);padding:var(--u)}}
-@media (min-aspect-ratio:1/1) and (max-height:500px){#first div{width:calc(var(--u)*21);top:max(var(--u)*.5,var(--t));height:calc(100% - var(--u));padding:calc(var(--u)*.75)}#first svg{height:calc(var(--u)*1.5)}}
-@media (max-aspect-ratio:1/1),(max-width:700px) and (min-height:500px){#first div{left:0;top:0;width:100%;height:auto;padding:calc(var(--t) + var(--u)*.95) var(--u) calc(var(--u)*6.65);border-radius:0 0 calc(var(--u)*.7) calc(var(--u)*.7)}#first svg{height:calc(var(--u)*1.75)}}
-@media (pointer:coarse){#first svg{margin:max(0px,(44px - var(--u)*2.35)/2) 0}}
-@media (pointer:coarse) and (max-aspect-ratio:1/1){#first div{padding-top:calc(var(--t) + var(--u)*.75)}#first svg{margin:calc((44px - var(--u)*1.75)/2) 0}}
-@media (pointer:coarse) and (min-aspect-ratio:1/1) and (max-height:500px){#first svg{margin:calc((44px - var(--u)*1.5)/2) 0}}
-@media (prefers-color-scheme:dark){#first{background:#071329;color:#F4F1E8}#first div{background:#0F2A58;box-shadow:0 0 0 1px rgba(150,186,244,.28),0 calc(var(--u)*.9) calc(var(--u)*2.6) rgba(0,4,14,.5)}}
-@media (prefers-reduced-motion:reduce){#first svg{animation:none}}
+/* the title on black until the program is here: same place, same look as .o-title in src/ui/hud.css */
+#first{position:absolute;inset:0;display:grid;place-items:center;background:#05080D;color:#F6F2E7}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="-1"></canvas>
-<div id="hud"><div id="first" aria-hidden="true"><div><svg viewBox="0 -3 696 109" fill="currentColor"><path d="M0 18.5H26.9V100H47.3V18.5H74.2V0H0ZM97.9 50Q97.9 40.4 101.8 32.9Q105.8 25.5 112.9 21.3Q119.9 17 129.1 17Q138.6 17 145.5 21.3Q152.5 25.5 156.4 32.9Q160.3 40.4 160.3 50Q160.3 59.6 156.4 67Q152.4 74.5 145.4 78.7Q138.4 83 129.1 83Q119.9 83 112.9 78.7Q105.8 74.5 101.8 67Q97.9 59.6 97.9 50ZM76.2 50Q76.2 61.3 80.2 71Q84.1 80.6 91.2 87.7Q98.3 94.8 107.9 98.7Q117.6 102.7 129.1 102.7Q140.7 102.7 150.3 98.7Q159.9 94.8 167 87.7Q174.1 80.6 178.1 71Q182 61.3 182 50Q182 38.6 178 29.1Q174.1 19.6 166.9 12.6Q159.8 5.6 150.1 1.8Q140.5 -2 129.1 -2Q117.9 -2 108.2 1.8Q98.6 5.6 91.4 12.6Q84.2 19.6 80.2 29.1Q76.2 38.6 76.2 50ZM223.1 53.5 253.1 100H277.3L244.7 53.5ZM200.4 0V100H220.8V0ZM212.9 17.4H232.7Q238.1 17.4 242 19.2Q246 21 248.1 24.3Q250.3 27.7 250.3 32.4Q250.3 37.2 248.1 40.6Q246 43.9 242 45.7Q238.1 47.4 232.7 47.4H212.9V63.7H234Q245.8 63.7 254.1 59.7Q262.4 55.7 266.9 48.5Q271.3 41.3 271.3 31.8Q271.3 22.2 266.9 15.1Q262.4 8 254.1 4Q245.8 0 234 0H212.9ZM307.4 50Q307.4 40.4 311.4 32.9Q315.4 25.5 322.4 21.3Q329.5 17 338.7 17Q348.1 17 355.1 21.3Q362.1 25.5 366 32.9Q369.9 40.4 369.9 50Q369.9 59.6 365.9 67Q362 74.5 355 78.7Q348 83 338.7 83Q329.5 83 322.4 78.7Q315.4 74.5 311.4 67Q307.4 59.6 307.4 50ZM285.8 50Q285.8 61.3 289.7 71Q293.6 80.6 300.7 87.7Q307.8 94.8 317.5 98.7Q327.2 102.7 338.7 102.7Q350.2 102.7 359.9 98.7Q369.5 94.8 376.6 87.7Q383.7 80.6 387.6 71Q391.5 61.3 391.5 50Q391.5 38.6 387.6 29.1Q383.7 19.6 376.5 12.6Q369.3 5.6 359.7 1.8Q350.1 -2 338.7 -2Q327.4 -2 317.8 1.8Q308.1 5.6 301 12.6Q293.8 19.6 289.8 29.1Q285.8 38.6 285.8 50ZM481.1 0V61.9L410 -5V100H429.8V38.1L500.9 105V0ZM513.7 18.5H540.6V100H561V18.5H588V0H513.7ZM611.6 50Q611.6 40.4 615.6 32.9Q619.5 25.5 626.6 21.3Q633.6 17 642.8 17Q652.3 17 659.3 21.3Q666.2 25.5 670.1 32.9Q674.1 40.4 674.1 50Q674.1 59.6 670.1 67Q666.1 74.5 659.1 78.7Q652.1 83 642.8 83Q633.6 83 626.6 78.7Q619.5 74.5 615.6 67Q611.6 59.6 611.6 50ZM590 50Q590 61.3 593.9 71Q597.8 80.6 604.9 87.7Q612 94.8 621.7 98.7Q631.3 102.7 642.8 102.7Q654.4 102.7 664 98.7Q673.7 94.8 680.8 87.7Q687.9 80.6 691.8 71Q695.7 61.3 695.7 50Q695.7 38.6 691.7 29.1Q687.8 19.6 680.6 12.6Q673.5 5.6 663.9 1.8Q654.2 -2 642.8 -2Q631.6 -2 621.9 1.8Q612.3 5.6 605.1 12.6Q598 19.6 594 29.1Q590 38.6 590 50Z"/></svg></div></div></div>
+<div id="hud"><div id="first" aria-hidden="true"><div></div></div></div>
 <script type="module">
 // for the home screen of a phone or a tablet; a computer would offer to install the page
 if (matchMedia('(pointer: coarse)').matches) document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="/manifest.webmanifest">');

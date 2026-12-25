@@ -32,7 +32,7 @@ export const MEN: Man[] = [
 ];
 
 const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? undefined : process.argv[i + 1]; }, slash = (s: string) => s.replace(/\/?$/, '/'), first = process.argv[2];
-const dir = slash(first && !first.startsWith('--') ? first : new URL('../../public/assets/people/', import.meta.url).pathname), base = slash(arg('base') ?? dir), only = arg('only')?.split(','), S = 1024, N = S * S, FAR = { x: 816, y: 836 };
+const dir = slash(first && !first.startsWith('--') ? first : Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url))), base = slash(arg('base') ?? dir), only = arg('only')?.split(','), S = 1024, N = S * S, FAR = { x: 816, y: 836 };
 const m = (await Bun.file(`${dir}people.json`).json()) as PeopleManifest, raw = (await Bun.file(`${base}people.json`).json()) as PeopleManifest, HEAD = m.boneNames.indexOf('head'), JAW = m.boneNames.indexOf('jaw'), NECK = m.boneNames.indexOf('neck'), HANDS = new Set(m.boneNames.flatMap((n, i) => (/^(hand|thumb|index|fingers|forearm)/.test(n) ? [i] : [])));
 
 const TOP = new Set([HEAD, JAW]);

@@ -40,7 +40,7 @@ const HEAVY: Ride = { bend: 1, side: 1.15, ease: 1, gas: 1.1, brake: 3, release:
 const BIKE: Ride = { bend: 2, side: 1.7, ease: 1.1, gas: 1.6, brake: 5, release: 5, power: 4, lock: 0.8, grip: 2.7, keen: 4, near: 0.7, dip: 0, lean: 0.1, k: 90, c: 15 };
 /** One of these for every entry of VEHICLE_IDS. */
 /** How far the front wheels turn, radians. */ export const lockOf = (type: number): number => RIDES[type]!.lock;
-const RIDES: readonly Ride[] = [CAR, CAR, TALL, CAR, TALL, TALL, HEAVY, HEAVY, HEAVY, HEAVY, HEAVY, TALL, TALL, BIKE, HEAVY, HEAVY, HEAVY, HEAVY, HEAVY, CAR, TALL, TALL, HEAVY, HEAVY, HEAVY, LOW, LOW, HEAVY, TALL, /* TallHatch */ CAR];
+const RIDES: readonly Ride[] = [CAR, CAR, TALL, CAR, TALL, TALL, HEAVY, HEAVY, HEAVY, HEAVY, HEAVY, TALL, TALL, BIKE, HEAVY, HEAVY, HEAVY, HEAVY, HEAVY, CAR, TALL, LOW, HEAVY, HEAVY, HEAVY, LOW, LOW, HEAVY, TALL, /* TallHatch */ CAR, /* Wagon */ TALL];
 
 /** Speed that every sample of the network allows a ride: its bends at the accepted sideways acceleration, reached by gentle braking. */
 function bendSpeeds(n: Net, R: Ride, floor: number, win: number): Float32Array {

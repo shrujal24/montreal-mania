@@ -9,7 +9,7 @@ import '../models/props/works-mats.ts'; // (they have to be known before the tab
 import { at } from '../shared/at.ts';
 import type { EnvState } from '../shared/env.ts';
 import type { PedState } from '../sim/types.ts';
-import { SEAT, TOOL, type Man, type Site, type Thing, type Works } from '../sim/works.ts';
+import { MOST_SITES, SEAT, TOOL, type Man, type Site, type Thing, type Works } from '../sim/works.ts';
 import type { Crowd } from '../world/crowd.ts';
 import type { Pieces } from '../world/cuts.ts';
 import type { Knocked } from '../world/knocked.ts';
@@ -25,7 +25,7 @@ const asked = typeof location === 'undefined' ? null : new URLSearchParams(locat
 export const WORKS = asked === null ? 11 : Math.max(0, Math.floor(Number(asked)) || 0), WORKS_ASKED = asked !== null;
 
 /** Metres from its edge at which a site is put together. */ const NEAR = 130;
-/** Slots for what stands still on one site, and how many sites there can be. */ const FIXED = 14, SITES = 5; /** Things on one site that a car can knock over; phones leave them where they are. */ const LIGHT = LEAN ? 0 : 80;
+/** Slots for what stands still on one site, and how many sites there can be. */ const FIXED = 14, SITES = MOST_SITES; /** Things on one site that a car can knock over; phones leave them where they are. */ const LIGHT = LEAN ? 0 : 80;
 /** What moves, and how many of it there can be near the camera. */
 const MOVES = { w_ex_house: 2, w_ex_boom: 2, w_ex_stick: 2, w_ex_bucket: 2, w_ex_load: 2, w_ex_ram: 4, w_ex_rod: 4, w_shovel: 4, w_breaker: 3, w_paddle: 3, w_hat: 20 } as const; type Move = keyof typeof MOVES;
 export const WORKS_FIXED = (FIXED + LIGHT) * SITES, WORKS_MOVING = Object.values(MOVES).reduce((n, k) => n + k, 0);

@@ -1,7 +1,7 @@
 /**
  * Bakes the city around the modelled square: every house, shop and hall of the survey as a few boxes with a roof, and the streets between them.
  *
- *   bun tools/data/town.ts [--out dir]     data/raw/buildings/sh2025 + data/raw/osm/Toronto.osm.pbf + public/data/*.json → town.bin      (after harbour.ts; SHEET=midtown for another map)
+ *   bun tools/data/town.ts [--out dir]     data/raw/buildings/sh2025 + data/raw/osm/Montreal.osm.pbf + public/data/*.json → town.bin      (after harbour.ts; SHEET=midtown for another map)
  *
  * Contains information licensed under the Open Government Licence – Toronto; map data © OpenStreetMap contributors (ODbL). See docs/credits/harbour.md.
  * The file is gzipped; its layout is written down at the bottom and read by src/render/water/landmaps.ts.
@@ -11,15 +11,15 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { AROUND, edges, within } from '../../src/shared/around.ts';
 import { toWorld, WORLD } from '../../src/shared/geo-ref.ts';
-import { DOWNTOWN } from '../../src/shared/sheets.ts';
+import { DOWNTOWN, SHEET } from '../../src/shared/sheets.ts';
 import { readOsm, type Tags } from './harbour-osm.ts';
 import { baked, BAKED } from '../lib/where.ts';
 
-const ROOT = join(import.meta.dir, '../..'), OUT = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1]! : BAKED, PBF = `${ROOT}/data/raw/osm/Toronto.osm.pbf`;
+const ROOT = join(import.meta.dir, '../..'), OUT = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1]! : BAKED, PBF = `${ROOT}/data/raw/osm/Montreal.osm.pbf`;
 /** x0, z0, x1, z1 of what is baked. Closer than MARGIN to the square the buildings are modelled one by one. */
 const BOX = edges(AROUND.plan), MARGIN = 38;
 /** Out to here only large buildings, so that the towers of the skyline do not stand on an empty plain. */
-const FAR = AROUND.far;
+const FAR = AROUND.far, MTL = SHEET.id === 'montreal', /** The map lies 0.75 m north of Toronto's own survey, which the modelled square is made from (middle of 1700 street pieces); Montréal's survey and the map agree. */ NORTH = MTL ? 0 : 0.75;
 const t0 = performance.now(), log = (s: string) => console.log(`${((performance.now() - t0) / 1000).toFixed(1).padStart(5)} s  ${s}`);
 const hash = (a: number, b: number, c = 0) => { let x = Math.imul(a ^ Math.imul(b, 0x9e3779b1) ^ Math.imul(c, 0x5bd1e995), 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return x >>> 0; }, share = (a: number, b: number, c = 0) => hash(a, b, c) / 4294967296;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -44,13 +44,12 @@ function survey(base: string): Part[] {
   }
   return out;
 }
-const parts = survey(`${ROOT}/data/raw/buildings/sh2025/3DMassingShapefile_2025_WGS84`); log(`${parts.length} parts of buildings`);
+const parts = MTL ? [] : survey(`${ROOT}/data/raw/buildings/sh2025/3DMassingShapefile_2025_WGS84`); log(`${parts.length} parts of buildings`);
 
 // ---- streets (expressways are in tools/data/ways.ts), and what the map says a building is -------------------------------------------------------------------
 const WIDTH: Record<string, number> = { trunk: 14, trunk_link: 7, primary: 14.5, secondary: 14, tertiary: 11.5, residential: 8.5, unclassified: 8, living_street: 6, service: 4.5 };
 const osm = readOsm(PBF, [BOX[0] - 200, BOX[1] - 200, BOX[2] + 200, BOX[3] + 200], (t, k) => k === 'w' && ((!!t.highway && !!WIDTH[t.highway]) || (!!t.building && t.building !== 'yes' && t.building !== 'no')));
-/** The map lies 0.75 m north of the city's own survey, which the modelled square is made from (middle of 1700 street pieces). */
-for (const w of osm.ways) for (let i = 1; i < w.pts.length; i += 2) w.pts[i] = w.pts[i]! + 0.75;
+for (const w of osm.ways) for (let i = 1; i < w.pts.length; i += 2) w.pts[i] = w.pts[i]! + NORTH;
 /** kind: 0 street, 1 street with shops, 2 lane */
 interface Line { id: number; w: number; kind: number; pts: number[] }
 const lines: Line[] = osm.ways.filter((w) => w.tags.highway && WIDTH[w.tags.highway] && w.tags.area !== 'yes' && w.tags.tunnel !== 'yes' && w.tags.tunnel !== 'building_passage' && !w.tags.indoor && !/driveway|parking_aisle|drive-through|emergency_access/.test(w.tags.service ?? '')).map((w) => {
@@ -75,11 +74,11 @@ const pic = await sharp(baked('harbour.png')).extractChannel(0).raw().toBuffer({
 function mapped([x0, z0, x1, z1]: readonly [number, number, number, number]): Part[] {
   const found = readOsm(PBF, [x0, z0, x1, z1], (t, k) => k !== 'n' && !!t.building && t.building !== 'no'), size = (t: Tags, k: string) => Number.parseFloat(t[k] ?? '');
   return [...found.ways.filter((w) => w.closed).map((w) => ({ tags: w.tags, rings: [w.pts.slice(0, -2)] })), ...found.areas].filter((a) => (a.rings[0]?.length ?? 0) > 5).map(({ tags: t, rings }) => {
-    for (const r of rings) for (let i = 1; i < r.length; i += 2) r[i] = r[i]! + 0.75; const b = boxOf(rings[0]!), area = areaOf(rings[0]!);
-    return { h: size(t, 'height') || size(t, 'building:levels') * 3.1 + 1 || (/garage|shed|carport|roof/.test(t.building!) ? 3 : /apartments|hotel|office/.test(t.building!) ? 14 : area < 420 ? 6.4 : 7.5), rings, x: (b[0]! + b[2]!) / 2, z: (b[1]! + b[3]!) / 2, area, box: b };
+    for (const r of rings) for (let i = 1; i < r.length; i += 2) r[i] = r[i]! + NORTH; const b = boxOf(rings[0]!), area = areaOf(rings[0]!);
+    return { h: size(t, 'height') || size(t, 'building:levels') * 3.1 + 1 || (/garage|shed|carport|roof/.test(t.building!) ? 3 : /apartments|hotel|office/.test(t.building!) ? 14 : area < 420 ? (MTL ? 9 /* most stand in rows of three storeys */ : 6.4) : MTL ? 9 : 7.5), rings, x: (b[0]! + b[2]!) / 2, z: (b[1]! + b[3]!) / 2, area, box: b };
   });
 }
-const extra = AROUND.bare ? mapped(AROUND.bare) : []; if (extra.length) log(`${extra.length} buildings beyond the city limits`);
+const extra = MTL ? mapped(FAR) : AROUND.bare ? mapped(AROUND.bare) : []; if (extra.length) log(`${extra.length} buildings beyond the city limits`);
 
 // ---- who stands where: metre squares -------------------------------------------------------------------------------
 const GW = FAR[2] - FAR[0] + 400, GH = FAR[3] - FAR[1] + 400, GX = FAR[0] - 200, GZ = FAR[1] - 200, owner = new Uint8Array(GW * GH);

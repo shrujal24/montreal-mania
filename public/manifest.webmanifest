@@ -1,7 +1,7 @@
 {
-  "name": "Toronto",
-  "short_name": "Toronto",
-  "description": "A living, ray-traced downtown Toronto you can walk around in.",
+  "name": "Montréal",
+  "short_name": "Montréal",
+  "description": "A living, ray-traced downtown Montréal you can walk around in.",
   "start_url": "/",
   "display": "fullscreen",
   "background_color": "#0b0f14",

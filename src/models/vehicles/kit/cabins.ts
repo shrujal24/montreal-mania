@@ -52,15 +52,16 @@ export const CABINS = {
   ambulance: { hip: [0.46, 1.03, -1.41, 0], shell: [0.935, 0.14, 1.365, 2.03], screen: [-2.37, 1.36, 1.35, -1.98], tail: [-0.93, 0, 9, 9], odds: [0.74, 0.74, 0.9, 0], more: [9, 0, 2, 0] },
   electric: { back: 1.34, hip: [0.37, 0.475, -0.12, 0.88], shell: [0.8, 0.5, 0.94, 1.372], screen: [-1.35, 2.2, 0.905, -0.72], tail: [2.44, -3.0, 0.12, 1.05], odds: [0.74, 0.5, 0.3, 0.1], more: [1.09, -0.01, 0, 0] },
   crossover: { back: 1.53, hip: [0.385, 0.66, -0.12, 0.9], shell: [0.83, 0.43, 1.055, 1.555], screen: [-1.35, 1.88, 1.02, -0.72], tail: [2.35, -2.15, 0.13, 1.06], odds: [0.74, 0.4, 0.32, 0.12], more: [1.18, 0.03, 0, 0] },
-  fastback: { back: 1.475, hip: [0.385, 0.66, -0.04, 0.96], shell: [0.82, 0.43, 1.07, 1.54], screen: [-1.22, 1.95, 1.04, -0.62], tail: [2.37, -2.3, 0.13, 1.06], odds: [0.74, 0.4, 0.32, 0.12], more: [1.18, -0.02, 0, 0] },
+  fastback: { back: 1.34, hip: [0.38, 0.51, -0.06, 0.93], shell: [0.785, 0.42, 0.985, 1.385], screen: [-1.1, 1.95, 0.97, -0.67], tail: [2.36, -3.1, 0.31, 1.4], odds: [0.6, 0.35, 0.3, 0.1], more: [1.09, -0.01, 0, 0] },
   /** two seats and a wall behind them */
-  supercar: { hip: [0.36, 0.31, -0.02, 0], shell: [0.79, 0.62, 0.875, 1.115], screen: [-0.92, 2.45, 0.8, -0.5], tail: [0.46, 0, 9, 9], odds: [0.74, 0.74, 0.5, 0], more: [9, 0, 0, 0] },
-  supergt: { hip: [0.36, 0.42, 0.2, 0], shell: [0.76, 0.52, 0.9, 1.215], screen: [-0.55, 2.35, 0.9, -0.17], tail: [2.15, -4.1, 9, 9], odds: [0.7, 0.55, 0.42, 0], more: [1.0, 0, 0, 0], hall: [0, 0, 0.2, 1] },
+  supercar: { hip: [0.36, 0.33, 0.12, 0], shell: [0.83, 0.9, 0.95, 1.18], screen: [-1.4, 4.4, 0.86, -0.46], tail: [0.72, 0, 9, 9], odds: [0.74, 0.74, 0.5, 0], more: [9, 0, 0, 0] },
+  supergt: { back: 1.3, hip: [0.36, 0.47, 0.04, 0.84], shell: [0.77, 0.56, 0.955, 1.345], screen: [-0.97, 1.75, 0.94, -0.56], tail: [2.14, -3.0, 0.55, 1.25], odds: [0.6, 0.4, 0.42, 0], more: [1.06, 0, 0, 0] },
   /** the crew in two rows */
   fireengine: { hall: [0, 0, 0.92, 1.18], hip: [0.62, 1.42, -3.02, 1.35], shell: [1.13, 0.045, 1.6, 2.5], screen: [-4.0, 0.19, 1.58, -3.66], tail: [-1.05, 0, 0.1, 9], odds: [0.7, 0.6, 0.92, 0.7], more: [9, 0.04, 6, 0] },
   /** a driver in front of windows one cannot see into; the bench behind shows when a door is open */
   chauffeur: { dark: 0.12, hip: [0.42, 0.88, -0.2, 0.97], shell: [0.88, 0.4, 1.225, 1.82], screen: [-1.5, 1.72, 1.2, -0.72], tail: [2.5, -0.4, 0.11, 1.1], odds: [0.74, 0.04, 0.02, 0], more: [9, 0.02, 0, 0] },
   tallhatch: tall, tallhatch_clad: tall,
+  wagon: { hip: [0.4, 0.95, -0.12, 0.92], shell: [0.81, 0.11, 1.22, 1.9], screen: [-0.9, 0.6, 1.2, -0.7], tail: [1.96, -0.1, 0.1, 1.0], odds: [0.5, 0.35, 0.3, 0.1], more: [1.36, 0.03, 0, 0] },
 } satisfies Record<string, Cabin>;
 export type CabinKind = keyof typeof CABINS;
 /** What lies behind a pane at height y and at z: a railway coach has six rooms, everything else one. */

@@ -6,6 +6,7 @@ import type { RGB } from '../../src/shared/city-types.ts';
 import { RoofKind } from '../../src/shared/city-types.ts';
 import type { Arch, Look } from './buildings-style.ts';
 import { downtown } from '../../src/shared/sheets.ts';
+import { MONTREAL_KNOWN } from '../montreal/known.ts';
 
 export interface Known {
   ids: string[];
@@ -163,4 +164,4 @@ export const EXTRAS: Extra[] = [
   },
 ];
 
-export const KNOWN: Known[] = [...TABLE, ...EXTRAS.map((e) => ({ ...e.known, name: e.name }))];
+export const KNOWN: Known[] = [...MONTREAL_KNOWN, ...TABLE, ...EXTRAS.map((e) => ({ ...e.known, name: e.name }))];

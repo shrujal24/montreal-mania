@@ -58,6 +58,6 @@ ${list(places[0]!)}
 ${list(places[1]!)}
 ];
 `;
-await Bun.write(new URL('../../src/shared/rail-heights.ts', import.meta.url).pathname, text);
+await Bun.write(Bun.fileURLToPath(new URL('../../src/shared/rail-heights.ts', import.meta.url)), text);
 let steep = 0; for (const t of table) for (let k = 1; k < N; k++) steep = Math.max(steep, Math.abs(t[k]! - t[k - 1]!) / STEP); console.log(`rail-heights.ts: 2 x ${N} heights, steepest ${(steep * 100).toFixed(2)} %`);
 if (process.argv.includes('--show')) for (let k = 0; k < N; k += 5) { const l = lines(X(k)); const v = l?.map((g) => med(g.map((z) => groundAt(X(k), z)))); console.log(X(k), 'N', table[0]![k]!.toFixed(2), v?.[0]?.toFixed(1), 'z', places[0]![k / 5], ' S', table[1]![k]!.toFixed(2), v?.[1]?.toFixed(1), 'z', places[1]![k / 5]); }

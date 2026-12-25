@@ -23,7 +23,7 @@ import { readOsm, type Tags } from './harbour-osm.ts';
 import type { HomesFile } from '../../src/world/homes-types.ts';
 import { Elevated } from '../../src/world/ramps.ts';
 import { Field, offset, PointGrid, polySet, r2, simplifyLine } from './streets-geom.ts';
-import { downtown, onSheet } from '../../src/shared/sheets.ts';
+import { downtown, onSheet, SHEET } from '../../src/shared/sheets.ts';
 
 const { f } = flags(), t0 = performance.now(), site = await loadSite({ fences: false, yards: true }), { streets, road, solid, paths, land, grass, pool, clear } = site;
 type V2 = [number, number];
@@ -35,7 +35,7 @@ const count: Record<string, number> = {}, tally = (k: string, n = 1): void => { 
 
 // ---- the map ------------------------------------------------------------------------------------------------------------------------------
 /** That map lies this much north of the city's survey. */ const SHIFT = 0.75;
-const osm = readOsm(join(ROOT, 'data/raw/osm/Toronto.osm.pbf'), [WORLD.minX - 60, WORLD.minZ - 60, WORLD.maxX + 60, WORLD.maxZ + 60], (t) => !!t.barrier || ['parking', 'school', 'kindergarten', 'childcare'].includes(t.amenity!) || ['playground', 'dog_park', 'park', 'garden', 'pitch'].includes(t.leisure!) || ['religious', 'churchyard', 'brownfield', 'cemetery'].includes(t.landuse!) || t.highway === 'service');
+const osm = readOsm(join(ROOT, 'data/raw/osm/Montreal.osm.pbf'), [WORLD.minX - 60, WORLD.minZ - 60, WORLD.maxX + 60, WORLD.maxZ + 60], (t) => !!t.barrier || ['parking', 'school', 'kindergarten', 'childcare'].includes(t.amenity!) || ['playground', 'dog_park', 'park', 'garden', 'pitch'].includes(t.leisure!) || ['religious', 'churchyard', 'brownfield', 'cemetery'].includes(t.landuse!) || t.highway === 'service');
 const moved = (p: readonly number[]): number[] => p.map((v, i) => (i & 1 ? v + SHIFT : v));
 const zones = [...osm.ways.filter((w) => w.closed && !w.tags.barrier && !w.tags.highway).map((w) => ({ tags: w.tags, ring: moved(w.pts) })), ...osm.areas.map((a) => ({ tags: a.tags, ring: moved(a.rings[0] ?? []) }))].filter((a) => a.ring.length > 7);
 const useOf = (t: Tags): string => t.amenity ?? t.leisure ?? t.landuse ?? '', zoneAt = (x: number, z: number, use: RegExp): boolean => zones.some((a) => use.test(useOf(a.tags)) && inRing(a.ring, x, z));
@@ -58,7 +58,7 @@ const parked = (x: number, z: number): '' | 'drive' | 'thing' => {
 };
 
 // ---- laying a line -----------------------------------------------------------------------------------------------------------------------
-const file: FencesFile = { version: 1, attribution: 'Fences: © OpenStreetMap contributors, ODbL 1.0, and rules of our own. Ground: City of Toronto, Open Government Licence – Toronto', runs: [], solids: [], hedges: [] }, taken = new PointGrid<number>(3), STEP = 0.2;
+const file: FencesFile = { version: 1, attribution: SHEET.id === 'montreal' ? 'Fences: © OpenStreetMap contributors, ODbL 1.0, and rules of our own. Ground: Ville de Montréal, CC BY 4.0' : 'Fences: © OpenStreetMap contributors, ODbL 1.0, and rules of our own. Ground: City of Toronto, Open Government Licence – Toronto', runs: [], solids: [], hedges: [] }, taken = new PointGrid<number>(3), STEP = 0.2;
 type Want = FenceLine;
 let lines = 0;
 const emit = (w: Want, ax: number, az: number, bx: number, bz: number): void => {

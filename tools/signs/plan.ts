@@ -52,8 +52,10 @@ export function streetFinder(streets: StreetsFile | null): Locate {
 const STRIPS: Partial<Record<SheetId, RegExp>> = {
   midtown: /^(Yonge|Eglinton|Mount Pleasant|Bayview|Avenue Road|Spadina)\b/, mimico: /^(Lake Shore Boulevard|Royal York|The Queensway|Islington|Mimico)\b/,
   queenspark: /^(Yonge|Bloor|Yorkville|Cumberland|Spadina|Harbord|College|Baldwin|Church|Dupont)\b/,
+  montreal: /(Saint-Laurent|Saint-Denis|Mont-Royal|Crescent|Bishop|de la Montagne|Prince-Arthur|Duluth|Saint-Paul|Notre-Dame|Rachel|Ontario|du Parc)\b/,
 };
 export function districtAt(x: number, z: number, street = ''): string {
+  if (SHEET.id === 'montreal') return x > 780 && x < 1080 && z > 130 && z < 330 ? 'chinatown' : /Sainte-Catherine/.test(street) ? (x > 1560 ? 'village' : 'yonge') : z > 420 && x > 560 && x < 1760 ? 'oldtown' : STRIPS.montreal!.test(street) ? 'queenwest' : x > -700 && x < 560 && z > -60 && z < 420 ? 'financial' : 'downtown';
   if (!DOWNTOWN) return /^Yonge/.test(street) ? 'yonge' : STRIPS[SHEET.id as SheetId]?.test(street) ? 'queenwest' : 'downtown';
   if ((x > -1215 && x < -1045 && z < -800) || (Math.abs(z + 1027) < 45 && x < -780) || (x > -1130 && x < -960 && z < -960 && z > -1060)) return 'chinatown';
   if (x < -1180 && z < -1055) return 'kensington';
@@ -70,11 +72,11 @@ export function districtAt(x: number, z: number, street = ''): string {
 
 const BIG = /^(King|Queen|Dundas|Bay|Richmond|Adelaide|Wellington|Front|Church|Spadina|University|Jarvis|College|Gerrard|John|Augusta|Baldwin|Elm|Bremner|Queens Quay|Victoria|Peter|York|Simcoe|McCaul|Beverley|Sherbourne|Parliament|Mutual|The Esplanade|Market|Wood|Carlton)\b/;
 /** Corners people come to see: signs here get close-up detail even in the single-mesh build. */
-const SPOTS: [number, number, number][] = SHEET.id === 'midtown' ? [[0, 0, 110]] : SHEET.id === 'queenspark' ? [[622, -15, 110], [614, 1050, 80]] : downtown([[330, -950, 95], [-1130, -1025, 85], [-1215, -1120, 80], [-1130, -540, 60], [-688, -540, 70], [-688, -165, 75], [70, 140, 60], [640, -60, 80]]);
+const SPOTS: [number, number, number][] = SHEET.id === 'midtown' ? [[0, 0, 110]] : SHEET.id === 'queenspark' ? [[622, -15, 110], [614, 1050, 80]] : SHEET.id === 'montreal' ? [[-320, -160, 110], [0, -165, 110], [-706, -200, 90], [608, -230, 100], [920, 230, 80], [1230, 640, 90], [982, -900, 80], [1484, -700, 80]] : downtown([[330, -950, 95], [-1130, -1025, 85], [-1215, -1120, 80], [-1130, -540, 60], [-688, -540, 70], [-688, -165, 75], [70, 140, 60], [640, -60, 80]]);
 /** 4 = famous corners, 3 = main shopping strips, 2 = big streets, 1 = side streets, 0 = lanes and backs. */
 export function rankAt(district: string, street: string, x: number, z: number): number {
   if (!street) return 0;
-  if (!DOWNTOWN) return SPOTS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) ? 4 : STRIPS[SHEET.id as SheetId]?.test(street) ? 3 : /\b(Avenue|Road|Boulevard|Drive)\b/.test(street) ? 2 : 1;
+  if (!DOWNTOWN) return SPOTS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) ? 4 : STRIPS[SHEET.id as SheetId]?.test(street) || /^(chinatown|village|yonge)$/.test(district) ? 3 : /\b(Avenue|Road|Boulevard|Drive|avenue|boulevard|Sherbrooke|Sainte-Catherine|McGill|Peel|Guy|Berri)\b/.test(street) ? 2 : 1;
   if (SPOTS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) return 4;
   if (district === 'chinatown' || district === 'kensington' || district === 'queenwest' || district === 'village') return 3;
   if (/^Yonge/.test(street) && z < 120) return 3;

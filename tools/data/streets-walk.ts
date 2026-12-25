@@ -20,8 +20,12 @@ interface E { a: number; b: number; kind: 0 | 1 | 2; width: number; node?: numbe
 class Graph {
   n: N[] = []; e: E[] = [];
   private grid = new PointGrid<number>(8);
+  private at: number[][] = [];
+  /** Is there a live path between the two already? Only the paths that end here have to be asked. */
+  private has(a: number, b: number): boolean { return (this.at[a] ?? []).some((i) => { const q = this.e[i]!; return !q.dead && (q.a === b || q.b === b); }); }
+  private note(i: number): void { const q = this.e[i]!; (this.at[q.a] ??= []).push(i); (this.at[q.b] ??= []).push(i); }
   add(x: number, z: number): number { this.n.push({ x, z }); this.grid.add(x, z, this.n.length - 1); return this.n.length - 1; }
-  link(a: number, b: number, kind: 0 | 1 | 2, width: number, node?: number, edge?: number): void { if (a !== b && !this.e.some((q) => !q.dead && ((q.a === a && q.b === b) || (q.a === b && q.b === a)))) this.e.push({ a, b, kind, width, ...(node !== undefined ? { node, edge } : {}) }); }
+  link(a: number, b: number, kind: 0 | 1 | 2, width: number, node?: number, edge?: number): void { if (a !== b && !this.has(a, b)) { this.e.push({ a, b, kind, width, ...(node !== undefined ? { node, edge } : {}) }); this.note(this.e.length - 1); } }
   near(x: number, z: number, r: number): Generator<{ x: number; z: number; v: number; d: number }> { return this.grid.within(x, z, r); }
   /** Nearest place on any path of the given kinds; splits the path there and returns the node. */
   attach(x: number, z: number, r: number, kinds: number[], ok?: (px: number, pz: number) => boolean): number {
@@ -41,7 +45,7 @@ class Graph {
     if (Math.hypot(A.x - x, A.z - z) < 1.2) return q.a;
     if (Math.hypot(B.x - x, B.z - z) < 1.2) return q.b;
     const m = this.add(x, z); q.dead = true;
-    this.e.push({ ...q, b: m, dead: false }, { ...q, a: m, dead: false });
+    this.e.push({ ...q, b: m, dead: false }, { ...q, a: m, dead: false }); this.note(this.e.length - 2); this.note(this.e.length - 1);
     return m;
   }
 }
@@ -174,8 +178,10 @@ function weave(G: Graph): void {
   const put = (i: number) => walk(i, (k) => { const g = grid.get(k); if (g) g.push(i); else grid.set(k, [i]); });
   G.e.forEach((q, i) => { if (!q.dead && q.kind === 0) put(i); });
   const todo = G.e.map((q, i) => (q.kind === 2 && !q.dead ? i : -1)).filter((i) => i >= 0);
+  // round a corner where several paths end within a step of each other the cuts can follow one another in a circle: after a dozen the path stays as it is
+  const cuts = new Map<number, number>();
   while (todo.length) {
-    const i = todo.pop()!, q = G.e[i]!; if (q.dead) continue;
+    const i = todo.pop()!, q = G.e[i]!; if (q.dead) continue; const age = cuts.get(i) ?? 0; if (age > 12) { put(i); continue; }
     const seen = new Set<number>(); let hit: { j: number; x: number; z: number } | null = null;
     walk(i, (k) => { for (const j of grid.get(k) ?? []) { if (hit || seen.has(j) || j === i) continue; seen.add(j); const r = G.e[j]!; if (r.dead || r.a === q.a || r.b === q.a || r.a === q.b || r.b === q.b) continue; const c = cross(G.n[q.a]!, G.n[q.b]!, G.n[r.a]!, G.n[r.b]!); if (c) hit = { j, ...c }; } });
     if (!hit) { put(i); continue; }
@@ -183,7 +189,7 @@ function weave(G: Graph): void {
     for (let k = before; k < G.e.length; k++) put(k);
     q.dead = true; const p = G.e.length;
     if (m !== q.a) G.link(q.a, m, 2, q.width); if (m !== q.b) G.link(m, q.b, 2, q.width);
-    for (let k = p; k < G.e.length; k++) todo.push(k);
+    for (let k = p; k < G.e.length; k++) { cuts.set(k, age + 1); todo.push(k); }
   }
 }
 function cross(a: N, b: N, c: N, d: N): { x: number; z: number } | null {

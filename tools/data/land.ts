@@ -14,7 +14,7 @@ import { HILL_BOX } from '../../src/shared/canoe-ground.ts';
 import { landAt } from '../../src/shared/land.ts';
 import { bedAt, railAt, RAIL_H, VIADUCT_X } from '../../src/shared/rail.ts';
 import { joinSquares, type LandFile, planeAt, type RiseFile, setLand } from '../../src/shared/rise.ts';
-import { LAND_FINE, SHEET } from '../../src/shared/sheets.ts';
+import { DOWNTOWN, downtown, LAND_FINE, SHEET } from '../../src/shared/sheets.ts';
 import { LANDMARKS } from '../../src/models/landmarks/index.ts';
 import type { MetroFile } from '../../src/shared/metro.ts';
 import { groundAt } from '../lib/ground.ts';
@@ -22,14 +22,14 @@ import { baked } from '../lib/where.ts';
 
 if (!LAND_FINE) throw new Error('run it with LAND=fine, or it would measure against the old railway');
 /** Metres above the sea of our zero: the promenade along the harbour and Queens Quay. */
-const BASE = 76.1, CELL = 20, BLOCK = 8, NX = LAND.sizeX / CELL + 1, NZ = LAND.sizeZ / CELL + 1, N = NX * NZ;
+const MTL = SHEET.id === 'montreal', BASE = MTL ? 11.5 : 76.1, CELL = 20, BLOCK = 8, NX = LAND.sizeX / CELL + 1, NZ = LAND.sizeZ / CELL + 1, N = NX * NZ;
 /** What a square may be off where it is made flat, metres: beside the streets of LINES, in the core, elsewhere, and on banks (`plateaus`), and under water. Every bend that is left costs triangles in all layers above it. Phones have a file of their own, because their ground must not grow at all. */
-const TOL = [0.08, 0.12, 0.3, 0.45, 0.08] as const, TOL_PHONE = [0.1, 0.5, 0.5, 1.2, 0.3] as const, CORE = [-1500, -900, 900, 650] as const;
+const TOL = [0.08, 0.12, 0.3, 0.45, 0.08] as const, TOL_PHONE = [0.1, 0.5, 0.5, 1.2, 0.3] as const, CORE = MTL ? ([-1600, -760, 2080, 1000] as const) : ([-1500, -900, 900, 650] as const);
 /**
  * Streets where the survey shows something else than the street: the railway on top of it (King; Queen and Dufferin), the ground far below a bridge that was taken out of it (Bathurst, Strachan, Dufferin),
  * or nothing. From x, z, metres above the sea to x, z, metres above the sea, both measured where the street is in the open again; straight in between.
  */
-const LINES: readonly (readonly [number, number, number, number, number, number])[] = [
+const LINES: readonly (readonly [number, number, number, number, number, number])[] = downtown([
   // below the northern line, whose rails lie at 88.0 to 88.7 over King and at 93 to 93.5 over Queen and Dufferin: a streetcar with its wire and the floor of the bridge need 4.95 m from street to rail
   [-3303, -206, 84.3, -3245, -204, 83.2], [-3245, -204, 83.2, -3154, -203, 82.5], [-3154, -203, 82.5, -3100, -203, 81.95], [-3100, -203, 81.95, -3080, -202, 82.7], [-3080, -202, 82.7, -3040, -200, 84.4], [-3040, -200, 84.4, -3000, -199, 85.4], // (out of it on the east side, which would else climb as steeply as its bank)
   [-3845, -594, 88.2, -3795, -594, 87.8], [-3795, -594, 87.8, -3762, -594, 87.75], [-3762, -594, 87.75, -3735, -594, 88.5],
@@ -37,22 +37,24 @@ const LINES: readonly (readonly [number, number, number, number, number, number]
   [-1777, 194, 84.5, -1777, 280, 84.4], [-1777, 280, 84.4, -1777, 408, 82.4], [-2351, 122, 85.4, -2333, 63, 85.4], [-2330, 198, 86.5, -2326, 260, 86.3], // (the last two: Garrison Crossing, for people on foot; a train has to pass below its beams)
   [-2553, -20, 85, -2553, 60, 84.8], [-2553, 225, 86, -2553, 280, 85.8], [-3850, 300, 88.7, -3850, 350, 88.7], // over the railway
   [-908, 236, 84.5, -928, 297, 84.6], [-880, 244, 86, -880, 284, 87], [-845, 256, 85.6, -845, 284, 86.6], // Blue Jays Way and the terrace beside it, which is higher still in reality
-];
+]);
 /**
  * Where the true height would look wrong, because what is steep there is narrower than a square of ours: x and z from, to, and metres above the sea at most. Around it the land may rise from there by `SOFT` metres
  * a metre until it meets the survey again. The plateau with the fountain at Exhibition Place ends in a bank of two metres right beside Lake Shore Boulevard, which tipped the outer lane.
  */
-const GENTLE: readonly (readonly [number, number, number, number, number])[] = [[-3722, 752, -3686, 802, 77.4]], SOFT = 0.045;
+const GENTLE: readonly (readonly [number, number, number, number, number])[] = downtown([[-3722, 752, -3686, 802, 77.4]] as const), SOFT = 0.045;
 /** Large buildings that stand level (src/shared/level.ts): from so many square metres on, where the land falls by so many metres along their walls and they reach well above the storey that follows the land. */
 const LARGE = 4000, FALLS = 1.3, LOW = 4.5, HIGH = 12;
 /** Landmarks whose outline takes in open ground or more than one house: `ring` = the part that is one building, x z x z ...; null: it stays on the land. */
 const OWN: Record<string, { ring: readonly number[]; low?: number; high?: number } | null> = { 'fort-york': null, 'dundas-square': null, 'nathan-phillips-square': null, 'canoe-landing': null, 'canoe-landing-campus': null, // (the campus stands on a terrace of its own, with walls and stairs)
   'union-station': { ring: [-204.5, 163.4, 92.9, 166, 92.3, 232.5, -205.1, 229.9] } }; // the house along Front Street, without the hall over the tracks
+/** Montréal: these stand on ground that was made level for them. */
+const PLATEAU = new Set(['mcgill-arts', 'chalet-du-mont-royal', 'croix-du-mont-royal']);
 /** Places with ground of their own (src/shared/canoe-ground.ts), which the land runs below however the streets around them want it: the school and the park hill at CityPlace. x and z from, to. */
-const PADS: readonly (readonly [number, number, number, number])[] = [[-1361, 429, -1265, 552], [-1547, 427, -1467, 552]];
+const PADS: readonly (readonly [number, number, number, number])[] = downtown([[-1361, 429, -1265, 552], [-1547, 427, -1467, 552]] as const);
 
 /** Open ground that has changed since it was measured, or that our map has no use for: the pit beside Rees Street, Ontario Place west of the park. x and z from, to. */
-const CHANGED: readonly (readonly [number, number, number, number])[] = [[-840, 495, -690, 605], [-3940, 890, -2860, 1160]];
+const CHANGED: readonly (readonly [number, number, number, number])[] = downtown([[-840, 495, -690, 605], [-3940, 890, -2860, 1160]] as const);
 /** Weight of open ground, which is parks, squares, car parks and yards further than so many metres from any street. It counts where the land that follows from the streets alone lies further off the survey than `SEEN` metres over at least so many
  * squares of 10 m: there the survey is believed whatever the streets want. That is how the edge of the old lake shore comes out, a plateau with a bank and not one long slope. Streets beside such a place stay level across. */
 const OPEN = 0.225, APART = 12, SEEN = 0.8, PATCH = 12, GROW = 2, ACROSS = 0.4;
@@ -83,7 +85,7 @@ for (const e of streets.edges) if (!e.elev) strip(e.pts, 2, e.width / 2 + APART,
 /** These stand level in reality, whatever the street beside them does. The large ones do so without the help of the land. */
 const LEVEL = /church|cathedral|basilica|synagogue|station|arena|stadium|convention|blockhouse|barracks|armoury/i, pad = (r: readonly number[], w: number, s: number): void => { paint(r, [], 0, more(level, w)); paint(r, [], 0, more(stiff, s)); };
 for (const b of buildings.buildings) { const a = area(b.outer), q = box(b.outer), thin = Math.min(q[2] - q[0], q[3] - q[1]); paint(b.outer, b.holes ?? [], 0, (k) => { mask[k]! |= HOUSE; }); if (a > 150 && thin > 9) paint(b.outer, [], 0, more(stiff, 3)); if (a > 250 && a < LARGE && LEVEL.test(b.name ?? '')) pad(b.outer, 0.6, 10); }
-for (const d of LANDMARKS) for (const r of d.clear) if (area(r) > 300 && d.id !== 'fort-york') { if (area(r) < LARGE) pad(r, 1, 14); else paint(r, [], 0, more(stiff, 3)); }
+for (const d of LANDMARKS) for (const r of d.clear) if (area(r) > 300 && d.id !== 'fort-york') { if (MTL && PLATEAU.has(d.id)) pad(r, 12, 40); else if (area(r) < LARGE) pad(r, 1, 14); else paint(r, [], 0, more(stiff, 3)); }
 for (const s of metro.stations) strip([s.x - s.hx * s.half, s.z - s.hz * s.half, s.x + s.hx * s.half, s.z + s.hz * s.half], 2, 12, more(stiff, 8));
 
 // ---- samples: x, z, height, weight
@@ -99,8 +101,8 @@ const across = smp.length / 4; for (const e of streets.edges) { if (e.elev) cont
 /** The viaduct at Union stands on the land: its rails lie as high as measured when the land below them does. Medians over all tracks, then over 160 m. */
 const med = (a: number[]): number => { const s = a.filter((v) => !Number.isNaN(v)).sort((p, q) => p - q); return s.length ? s[s.length >> 1]! : NaN; };
 const tracksAt = (x: number): number[] => { const o: number[] = []; for (const l of streets.rail) for (let i = 2; i < l.length; i += 2) { const a = l[i - 2]!, b = l[i]!; if (a !== b && (a - x) * (b - x) <= 0) o.push(l[i - 1]! + ((x - a) / (b - a)) * (l[i + 1]! - l[i - 1]!)); } return o.sort((a, b) => a - b); };
-const viaduct = smp.length / 4, rails = new Map<number, number>(); for (let x = -400; x <= LAND.maxX; x += 20) rails.set(x, x === -400 ? railAt(x, 270) - BASE : med(tracksAt(x).map((z) => sea(x, z))));
-for (let x = VIADUCT_X + 6; x <= LAND.maxX; x += 10) { const c = Math.round(x / 20) * 20, s: number[] = [], zs = tracksAt(x); for (let o = -80; o <= 80; o += 20) if (rails.has(c + o)) s.push(rails.get(c + o)!); if (zs.length) for (let z = zs[0]! - 8; z <= zs[zs.length - 1]! + 8; z += 10) if (on(x, z)) smp.push(x, z, Math.max(0, med(s) - RAIL_H), 0.6); }
+const viaduct = smp.length / 4, rails = new Map<number, number>(); if (DOWNTOWN) for (let x = -400; x <= LAND.maxX; x += 20) rails.set(x, x === -400 ? railAt(x, 270) - BASE : med(tracksAt(x).map((z) => sea(x, z))));
+if (DOWNTOWN) for (let x = VIADUCT_X + 6; x <= LAND.maxX; x += 10) { const c = Math.round(x / 20) * 20, s: number[] = [], zs = tracksAt(x); for (let o = -80; o <= 80; o += 20) if (rails.has(c + o)) s.push(rails.get(c + o)!); if (zs.length) for (let z = zs[0]! - 8; z <= zs[zs.length - 1]! + 8; z += 10) if (on(x, z)) smp.push(x, z, Math.max(0, med(s) - RAIL_H), 0.6); }
 
 // ---- the fit
 const fixed = new Uint8Array(N); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (Z(j) < 300) continue; if (j === NZ - 1) { fixed[j * NX + i] = 1; continue; } /* beyond its last row the land goes on as it ends there: that is the shore */ for (let v = -2; v <= 2 && !fixed[j * NX + i]; v++) for (let u = -2; u <= 2; u++) { const k = cellOf(X(i) + u * 9, Z(j) + v * 9); if (k >= 0 && mask[k]! & WET) { fixed[j * NX + i] = 1; break; } } } // water lies level
@@ -169,7 +171,7 @@ const near = (i0: number, j0: number, s: number): number => { const x0 = X(i0), 
 /** The lake is drawn at height 0 whatever the land says: that far off may the land lie below it. */
 const SHORE = 0.05;
 /** Where fences stand on walls with a height of their own (beside the dives under the railway, on the hill at Canoe Landing), phones get the same land as computers: fences.json is made for one land only. */
-const ALIKE = [HILL_BOX, [-3420, -300, -3300, -260], [-3940, -770, -3900, -700], [-500, 220, -380, 340]] as const;
+const ALIKE = downtown([HILL_BOX, [-3420, -300, -3300, -260], [-3940, -770, -3900, -700], [-500, 220, -380, 340]] as const);
 const same = (i0: number, j0: number, s: number): boolean => { const x0 = X(i0), z0 = Z(j0), x1 = x0 + s * CELL, z1 = z0 + s * CELL; if (ALIKE.some(([a, b, c, d]) => x0 < c + CELL && x1 > a - CELL && z0 < d + CELL && z1 > b - CELL)) return true; for (let z = z0; z <= z1; z += CELL) for (let x = x0; x <= x1; x += CELL) if (byLine(x, z, 60)) return true; return false; };
 function squares(tol: readonly number[]): { land: LandFile; leaves: [number, number, number][] } {
   const split: string[] = [], leaves: [number, number, number][] = [], used = new Uint8Array(N);
@@ -204,7 +206,7 @@ function levels(height: (x: number, z: number) => number): { bodies: LevelBody[]
     const h = Math.round(((own[0] + own[1]) / 2) * 100) / 100, gather = (deep: number): House[] => { const g = [seed]; for (let i = 0; i < Math.min(g.length, deep) && g.length < 40; i++) for (const q of houses) if (q.top > LOW && !g.includes(q) && touches(g[i]!.ring, q.ring, 0.6) && seam(g[i]!.ring, q.ring, h) > 0.4) g.push(q); return g; };
     let group = gather(99); if (group.length > 24) group = gather(1); // whatever shares a wall with it stands as it does, where one would see the difference; of a whole block only the next ones
     const [lo, hi] = group.reduce(([a, b], q) => { const [c, d] = around(q.ring); return [Math.min(a, c), Math.max(b, d)]; }, [1e9, -1e9]), say = `${seed.name}: ${group.length} houses, ${area(seed.ring).toFixed(0)} m2, falls ${(own[1] - own[0]).toFixed(2)} m, all of them ${(hi - lo).toFixed(2)}${group.length > 1 ? ` (${[...new Set(group.slice(1).map((q) => q.name))].slice(0, 5).join('; ')})` : ''}`;
-    if (group.some((q) => used.has(q) || q.ring.some((v, i) => (i & 1 ? v < LAND.minZ + 2 || v > LAND.maxZ - 2 : v < LAND.minX + 2 || v > LAND.maxX - 2))) || group.length > 24 || hi - lo > 9) { notes.push(say); continue; } for (const q of group) used.add(q);
+    if (group.some((q) => used.has(q) || q.ring.some((v, i) => (i & 1 ? v < LAND.minZ + 2 || v > LAND.maxZ - 2 : v < LAND.minX + 2 || v > LAND.maxX - 2))) || group.length > 24 || hi - lo > (MTL ? 13 : 9)) { notes.push(say); continue; } for (const q of group) used.add(q);
     const off = Math.max(h - lo, hi - h), rings = group.map((q) => plainer(q.ring)).filter((r, i, l) => !l.some((o, k) => k !== i && (area(o) > area(r) || (area(o) === area(r) && k < i)) && r.every((v, m) => m & 1 || inside(o, v, r[m + 1]!)))), close = houses.filter((q) => !group.includes(q) && q.top > LOW);
     bodies.push({ name: say, h, low: seed.low, high: seed.high === HIGH ? Math.round(Math.max(HIGH, LOW + off * 4.5) * 10) / 10 : seed.high, top: Math.ceil(Math.max(...group.map((q) => q.top)) + 8), rings: rings.map((r) => wider(r, close.some((q) => touches(r, q.ring, 2.6)) ? 0.3 : 1.2)) });
   }
@@ -216,7 +218,7 @@ function levels(height: (x: number, z: number) => number): { bodies: LevelBody[]
  * climbing past it. Where it falls further, a house of three storeys or more keeps its shops on the street and stands level above them, if the storey between can take up the difference; a lower one does so from
  * just above its shop windows on, whose tops are level then and whose feet follow the street. Houses that reach into each other, such as a tower and the lower part around it, get one height together.
  */
-const STEEP = 0.025, MOST = 0.6, DOORS = 0.45, HANGS = 2, GROUP = 9, UP = (v: number): number => Math.ceil(v * 100) / 100, wide2 = (v: number): number => Math.round(v * 100) / 100;
+const STEEP = MTL ? 0.04 : 0.025, MOST = 0.6, DOORS = 0.45, HANGS = 2, GROUP = 9, UP = (v: number): number => Math.ceil(v * 100) / 100, wide2 = (v: number): number => Math.round(v * 100) / 100;
 /** An outline whose edges each move out by an amount of their own (negative: in). */
 function moved(r: readonly number[], by: readonly number[]): number[] {
   const n = r.length / 2, o: number[] = []; for (let i = 0; i < n; i++) {

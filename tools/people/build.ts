@@ -35,7 +35,7 @@ import { type V3, add, mul, qaxis, qmul } from './math.ts';
 import type { PersonRecord } from '../../src/world/people-assets.ts';
 
 const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? undefined : process.argv[i + 1]; };
-const OUT = arg('out') ?? new URL('../../public/assets/people/', import.meta.url).pathname, SIZE = 1024, SEAT = 0.45;
+const OUT = arg('out') ?? Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url)), SIZE = 1024, SEAT = 0.45;
 const FAR = { w: 208, h: 188 }, ALL = [...ROSTER, ...MORE];
 /** The movements in which `model` looks at somebody. */ const POSED = ['jog', 'sit', 'phone_call', 'walk_brisk'];
 /** Joints may differ so much between somebody and the one whose movements they use, metres. */ const ALIKE = 0.0015;

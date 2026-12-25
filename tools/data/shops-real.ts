@@ -19,7 +19,7 @@ import type { District } from './places/types.ts';
 import { alike, sameHouse } from './shops-names.ts';
 import { streetKey } from './shops-source.ts';
 import { baked } from '../lib/where.ts';
-import { DOWNTOWN, downtown } from '../../src/shared/sheets.ts';
+import { DOWNTOWN, downtown, SHEET } from '../../src/shared/sheets.ts';
 
 export interface Shop extends Biz { /** what the hand table says about the front */ hand?: Known }
 
@@ -34,7 +34,10 @@ const KITCHEN: ReadonlySet<ShopType> = new Set(['cafe', 'tea', 'bakery', 'sweets
 /** SLIM: the narrowest Victorian front; PAD: masonry kept at the ends of a wall; the renderer takes 63 shops a wall. */
 const SLIM = 3.25, PAD = 0.3, MOST = 60;
 
-const PRIME: [RegExp, number][] = [
+const MTL: [RegExp, number][] = [
+  [/^(rue (ste|sainte) catherine (ouest|est)|rue cres|boulevard st laurent|rue st denis|rue st paul (ouest|est)|avenue (du )?mont royal (ouest|est)|place jacques cartier|rue de la gauchetiere ouest|rue prince arthur (ouest|est))$/, 1], [/^(rue sherbrooke (ouest|est)|rue (bishop|mackay|guy|peel|stanley|drummond|st jacques|notre dame (ouest|est)|clark|duluth (ouest|est))|avenue (mcgill college|duluth (ouest|est)|du parc)|boulevard de maisonneuve (ouest|est)|rue university|rue ontario est|rue rachel (ouest|est))$/, 0.8],
+];
+const PRIME: [RegExp, number][] = SHEET.id === 'montreal' ? MTL : [
   [/^(yonge st|queen st w|kensington ave|augusta ave|dundas sq|spadina ave|dundas st w|ossington ave)$/, 1], [/^(king st [we]|queen st e|church st|baldwin st|st andrew st|market st|john st|the esplanade|front st e)$/, 0.8], [/^(dundas st e|elm st|gerrard st [we]|front st w|wellington st [we]|adelaide st w|richmond st w|peter st|blue jays way|queens quay [we]|jarvis st|bay st|temperance st|colborne st|bathurst st|east liberty st|hanna ave|lynn williams st|atlantic ave|jefferson ave|fraser ave|liberty st)$/, 0.5],
 ];
 /** How much of a shopping street this is, 0..1. */

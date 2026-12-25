@@ -5,7 +5,7 @@
 import { VT } from './types.ts';
 
 /** One car in so many. */ export const ONE_IN = 170;
-const CARS = new Set<number>([VT.Sedan, VT.Hatch, VT.Suv, VT.Taxi, VT.Pickup, VT.Van, VT.Electric, VT.Crossover, VT.Supercar, VT.SuperGt]);
+const CARS = new Set<number>([VT.Sedan, VT.Hatch, VT.Suv, VT.Taxi, VT.Pickup, VT.Van, VT.Electric, VT.Crossover, VT.Supercar, VT.SuperGt, VT.Fastback, VT.Wagon]);
 const mix = (n: number, k: number): number => { let h = Math.imul(n ^ 0x51ed270b, 0x85ebca6b) ^ Math.imul(k + 0x165667b1, 0xc2b2ae35); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 export const angry = (id: number, type: number, oneIn = ONE_IN): boolean => CARS.has(type) && mix(id, 1) * oneIn < 1;
 /** How he drives: so many times the speed that is allowed, seconds and metres behind the one ahead, acceleration and braking that he finds normal. */

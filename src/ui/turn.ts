@@ -14,7 +14,7 @@ export class Turn {
   /** `turned`: it has been turned, one way or the other. */
   constructor(signal: AbortSignal, private readonly turned: () => void) {
     const go = el('button', 'th-go th-again', { type: 'button' }, el('b', '', null, 'Turn it for me')); const lock = el('p', '', null, 'Nothing happens? Switch off the rotation lock.'); go.hidden = !fullAtOnce(); lock.hidden = !go.hidden; go.addEventListener('click', () => { if (full.on) sideways(); else full.set(true); });
-    this.root = el('section', 'th-turn', { 'aria-label': 'Turn your phone sideways' }, el('div', 'th-brand', { role: 'img', 'aria-label': 'Toronto' }, svg(WORDMARK)), el('div', 'th-turn-how', null, el('div', 'th-turn-phone', null, svg(PHONE)), el('h2', '', null, 'Turn your phone sideways'), go, lock));
+    this.root = el('section', 'th-turn', { 'aria-label': 'Turn your phone sideways' }, el('div', 'th-brand', { role: 'img', 'aria-label': 'Montréal' }, svg(WORDMARK)), el('div', 'th-turn-how', null, el('div', 'th-turn-phone', null, svg(PHONE)), el('h2', '', null, 'Turn your phone sideways'), go, lock));
     this.shown = new Flag(this.root, 'is-open'); if (DEVICE !== 'phone') { this.root.inert = true; return; }
     const upright = matchMedia('(orientation: portrait)'), see = () => { this.root.inert = !upright.matches; if (this.shown.set(upright.matches)) this.turned(); }; upright.addEventListener('change', see, { signal }); see(); sideways();
   }

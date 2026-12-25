@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { rng } from '../../src/core/geo.ts';
 import { CURB_H } from '../../src/shared/geo-ref.ts';
 import type { PatiosFile } from '../../src/shared/patios-types.ts';
+import { SHEET } from '../../src/shared/sheets.ts';
 import { frontOf } from '../../src/shared/shops.ts';
 import { F } from '../../src/sim/lanes.ts';
 import { layRoads } from '../../src/sim/prebuilt.ts';
@@ -17,13 +18,18 @@ import { CHAIR, DECK, STOOL } from '../../src/models/props/patio.ts';
 import { flags } from '../lib/browser.ts';
 import { loadSite, ROOT } from './extras/site.ts';
 
-const { f } = flags(), site = await loadSite({ patios: false }), { streets, road, land, solid, claim, clear } = site, roads = layRoads(streets), net = roads.net;
+const MTL = SHEET.id === 'montreal', { f } = flags(), site = await loadSite({ patios: false }), { streets, road, land, solid, claim, clear } = site, roads = layRoads(streets), net = roads.net;
 const out: PatiosFile = { version: 1, things: {}, open: {}, shut: {}, festoons: [], seats: [], servers: [], solid: [], decks: [], places: [] };
 const r2 = (v: number) => Math.round(v * 100) / 100;
-const known = (await Bun.file(join(ROOT, 'tools/data/patios.tsv')).text()).split('\n').filter((l) => l && !l.startsWith('#')).map((l) => { const [name = '', , kind = 'auto', note = ''] = l.split('\t'); return { name, kind, note }; });
+const known = (await Bun.file(join(ROOT, MTL ? 'tools/data/patios-montreal.tsv' : 'tools/data/patios.tsv')).text()).split('\n').filter((l) => l && !l.startsWith('#')).map((l) => { const [name = '', , kind = 'auto', note = ''] = l.split('\t'); return { name, kind, note }; });
 
 /** Streets with a name for it: the share of the food and drink places there that get one, and whether the curb lane is used. Stretch in x. */
-const STREETS: { name: string; x?: [number, number]; share: number; curb: boolean }[] = [
+const STREETS: { name: string; x?: [number, number]; share: number; curb: boolean }[] = MTL ? [
+  { name: 'Rue Crescent', share: 0.95, curb: true }, { name: 'Rue Saint-Denis', share: 0.8, curb: true }, { name: 'Boulevard Saint-Laurent', share: 0.55, curb: true }, { name: 'Rue Prince-Arthur Est', share: 0.9, curb: false }, { name: 'Avenue Duluth Est', share: 0.8, curb: true },
+  { name: 'Place Jacques-Cartier', share: 1, curb: false }, { name: 'Rue Saint-Paul Est', share: 0.7, curb: false }, { name: 'Rue Saint-Paul Ouest', share: 0.6, curb: false }, { name: 'Rue de la Commune Est', share: 0.8, curb: false }, { name: 'Rue de la Commune Ouest', share: 0.7, curb: false },
+  { name: 'Rue Peel', share: 0.5, curb: true }, { name: 'Rue Bishop', share: 0.7, curb: true }, { name: 'Rue Mackay', share: 0.5, curb: true }, { name: 'Rue Stanley', share: 0.6, curb: true }, { name: 'Rue de la Montagne', share: 0.6, curb: true }, { name: 'Rue Sainte-Catherine Ouest', share: 0.4, curb: false }, { name: 'Rue Sainte-Catherine Est', share: 0.6, curb: false },
+  { name: 'Rue Notre-Dame Ouest', share: 0.5, curb: true }, { name: 'Rue Émery', share: 0.8, curb: false }, { name: 'Rue Ontario Est', share: 0.4, curb: true }, { name: 'Rue Rachel Est', share: 0.5, curb: true }, { name: 'Rue McGill', share: 0.6, curb: true }, { name: 'Rue De La Gauchetière Ouest', share: 0.5, curb: false }, { name: 'Rue Milton', share: 0.6, curb: false },
+] : [
   { name: 'King Street West', x: [-1150, -640], share: 0.95, curb: true }, { name: 'King Street West', share: 0.4, curb: true }, { name: 'Queen Street West', x: [-1400, -300], share: 0.7, curb: true },
   { name: 'Baldwin Street', share: 0.9, curb: true }, { name: 'Kensington Avenue', share: 0.8, curb: false }, { name: 'Augusta Avenue', share: 0.8, curb: true }, { name: 'The Esplanade', share: 0.9, curb: false },
   { name: 'Front Street East', share: 0.7, curb: false }, { name: 'Dundas Street West', x: [-1400, -500], share: 0.45, curb: true }, { name: 'John Street', share: 0.7, curb: false },

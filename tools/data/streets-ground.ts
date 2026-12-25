@@ -14,9 +14,9 @@ import { TRAM } from './streets-tracks.ts';
 import { assemble, isClosed, wayLine, type Osm, type Tags } from './streets-osm.ts';
 import type { Tracks } from './streets-rail.ts';
 import { AVENUE, AVENUE_LAWNS, MEDIAN_LAWNS, MEDIAN_POOLS } from '../../src/models/landmarks/beds.ts';
-import { Field, buffer, closing, diff, disc, dropSmall, inter, lineLen, offset, opening, pieces, pointAt, polySet, polysToSet, project, r2, rect, resample, reverse, setArea, shoelace, simplifyLine, tidy, toPolys, union, type Line, type Paths } from './streets-geom.ts';
+import { Field, SC, buffer, closing, diff, disc, dropSmall, inter, lineLen, offset, opening, pieces, pointAt, polySet, polysToSet, project, r2, rect, resample, reverse, setArea, shoelace, simplifyLine, tidy, toPolys, union, type Line, type Paths } from './streets-geom.ts';
 import { APRON as HALL_APRON } from '../../src/models/landmarks/uoft-circle-plan.ts';
-import { DOWNTOWN, downtown, onSheet } from '../../src/shared/sheets.ts';
+import { DOWNTOWN, downtown, onSheet, SHEET } from '../../src/shared/sheets.ts';
 import { AROUND } from '../../src/shared/around.ts';
 
 /** Lawns that the map leaves out, as rings: the garden of Campbell House; the middle of University Avenue from Queen to Armoury Street, a building site until the Ontario Line runs. Paths and houses are cut out of them as everywhere. */
@@ -83,6 +83,13 @@ export interface Ground {
 
 const box = (m: number): Paths => rect(WORLD.minX - m, WORLD.minZ - m, WORLD.maxX + m, WORLD.maxZ + m);
 
+/** Those rings of a set that can matter at another: their boxes meet. A ring further off changes nothing there, and a city has thousands. */
+function by(set: Paths, at: Paths, reach = 1): Paths {
+  const box = (p: Paths[number]): [number, number, number, number] => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of p) { if (q.x < a) a = q.x; if (q.x > c) c = q.x; if (q.y < b) b = q.y; if (q.y > d) d = q.y; } return [a, b, c, d]; };
+  const r = reach * SC, w = at.map(box).reduce((s, q) => [Math.min(s[0], q[0]), Math.min(s[1], q[1]), Math.max(s[2], q[2]), Math.max(s[3], q[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+  return set.filter((p) => { const q = box(p); return q[0] <= w[2] + r && q[2] >= w[0] - r && q[1] <= w[3] + r && q[3] >= w[1] - r; });
+}
+
 /** Kerb-to-kerb surface: the survey, plus what aerial photography could not see (Lake Shore under the Gardiner). */
 export function carriageway(o: Osm, net: Network, sv: Survey, tr: Tracks, buildings: Paths): { road: Paths; row: Paths } {
   const bare: Line[][] = [], extra: Paths[] = [];
@@ -91,7 +98,7 @@ export function carriageway(o: Osm, net: Network, sv: Survey, tr: Tracks, buildi
   const core = union(...net.edges.filter((e) => !e.elevated).map((e) => buffer([e.pts], e.width / 2 + 1, 'butt'))), solid = diff(offset(buildings, 0.03, 'miter'), core);
   const lanes = opening(diff(sv.lane, solid), 0.9, 'miter'), street = union(sv.street, sv.bay);
   const open = diff(street, opening(inter(street, solid), 1.6, 'miter')); // (a wall may stand a little over the kerb: the two sources differ by that much)
-  const touching = new Set(pieces(union(lanes, open)).filter((p) => setArea(inter(p, open)) > 1).flatMap((p) => p)), reached = [...touching];
+  const touching = new Set(pieces(union(lanes, open)).filter((p) => setArea(inter(p, by(open, p))) > 1).flatMap((p) => p)), reached = [...touching];
   const surveyed = union(open, inter(lanes, reached)), known = new Field(surveyed);
   net.edges.forEach((e, i) => {
     if (e.elevated) { // the foot of a ramp lies on the ground
@@ -131,7 +138,7 @@ export function ground(o: Osm, net: Network, sv: Survey, tr: Tracks, built: Path
   const HZ = 7000, big = rect(-HZ, WORLD.minZ, HZ, 9000);
   const slips = tidy(inter(sv.water, near), 0.08, 6);
   // the survey stops at the city limit in the lake; beyond it there is only water
-  const sea = union(inter(sv.water, big), diff(rect(-HZ, 3600, HZ, 9000), inter(diff(big, sv.water), rect(-HZ, 3500, 6000, 6200))));
+  const sea = SHEET.id === 'montreal' ? inter(sv.water, big) : union(inter(sv.water, big), diff(rect(-HZ, 3600, HZ, 9000), inter(diff(big, sv.water), rect(-HZ, 3500, 6000, 6200))));
   const farLand = tidy(opening(diff(big, sea), 4), 3, 900), water = diff(big, farLand, near), farWater = inter(water, offset(opening(water, 2), 2.5, 'miter')); // (without slivers along the frame)
   const heads = polySet(HEADS.map(([x0, z0, x1, z1]) => [[x0, z0, x1, z0, x1, z1 + 1, x0, z1 + 1]])); // decks over the heads of the slips are no land (shared/slips.ts)
   let lake = dropSmall(closing(union(slips, AROUND.own ? farWater : [], heads), 0.3, 'miter'), 30, 12); // (a sheet inland gets all that lies around it from tools/data/harbour.ts)
@@ -155,7 +162,7 @@ export function ground(o: Osm, net: Network, sv: Survey, tr: Tracks, built: Path
   // --- cycle paths, and building sites that nothing stands on yet (their fence leaves people a pavement)
   const trail = dropSmall(tidy(opening(diff(inter(cyclePaths(o), land), offset(road, 0.6), boardwalk, buildings), 0.75), 0.04), 30, 0.5);
   const sites = areas(o, (t) => t.landuse === 'construction' && !below(t)).flatMap((a) => {
-    const free = tidy(opening(diff(inter(a.set, land), offset(road, 3.4), offset(buildings, 0.8), offset(trail, 1.5), boardwalk), 4, 'miter'), 0.35, 260);
+    const free = tidy(opening(diff(inter(a.set, by(land, a.set)), offset(by(road, a.set, 8), 3.4), offset(by(buildings, a.set, 4), 0.8), offset(by(trail, a.set, 4), 1.5), by(boardwalk, a.set)), 4, 'miter'), 0.35, 260);
     return setArea(free) > setArea(a.set) * 0.45 ? pieces(free).filter((p) => setArea(p) > 260) : [];
   });
   const fixed = union(trail, ...sites);
@@ -170,7 +177,7 @@ export function ground(o: Osm, net: Network, sv: Survey, tr: Tracks, built: Path
   const green = areas(o, (t) => !aboveGround(t) && !below(t) && !t.building && (t.landuse === 'grass' || t.landuse === 'flowerbed' || t.landuse === 'meadow' || t.landuse === 'village_green' || t.natural === 'wood' || t.natural === 'scrub' || t.natural === 'grassland' || t.natural === 'shrubbery' || t.natural === 'wetland' || t.leisure === 'garden' || t.man_made === 'planter' || (t.leisure === 'pitch' && t.surface === 'grass') || t.leisure === 'dog_park'));
   // an island in the road: a bed there keeps the outline the map gives it, unless a path runs right through it; what is called a garden on University Avenue is one of the planters of beds.ts
   const isles = polySet(toPolys(road).flatMap((p) => (p.holes ?? []).filter((h) => Math.abs(shoelace(h)) < 3200).map((h) => [h]))), walled = polySet(AVENUE.map((p) => [p.ring])), walls1 = offset(walled, 1.2, 'miter');
-  const planted = (a: Area): boolean => a.tags.leisure === 'garden' && setArea(inter(a.set, walls1)) > setArea(a.set) * 0.3;
+  const planted = (a: Area): boolean => a.tags.leisure === 'garden' && setArea(inter(a.set, by(walls1, a.set))) > setArea(a.set) * 0.3;
   const greenSet = union(...green.filter((a) => !planted(a)).map((a) => a.set)), lawnSet = union(...green.filter((a) => a.tags.leisure !== 'dog_park' && a.tags.leisure !== 'pitch').map((a) => a.set));
   const parks = areas(o, (t) => t.leisure === 'park' && !aboveGround(t) && !below(t));
   const paths: Line[][] = [[], []];
@@ -178,9 +185,9 @@ export function ground(o: Osm, net: Network, sv: Survey, tr: Tracks, built: Path
   const pathSet = union(buffer(paths[0]!, 1.35, 'round'), buffer(paths[1]!, 2.4, 'round'));
   const lawns: Paths[] = [];
   for (const p of parks) {
-    const a = setArea(p.set), mapped = setArea(inter(p.set, lawnSet)), name = p.tags.name ?? '';
+    const a = setArea(p.set), mapped = setArea(inter(p.set, by(lawnSet, p.set))), name = p.tags.name ?? '';
     const paved = /square|plaza|beach/i.test(name) && name !== 'Clarence Square';
-    if (!paved && (mapped < a * 0.22 || /Wetland/.test(name)) && setArea(inter(p.set, isles)) < a * 0.5) lawns.push(p.set);
+    if (!paved && (mapped < a * 0.22 || /Wetland/.test(name)) && setArea(inter(p.set, by(isles, p.set))) < a * 0.5) lawns.push(p.set);
   }
   const plaza0 = union(...plazaAreas.map((a) => a.set), polySet(onSheet('queenspark', [[[...HALL_APRON]]])));
   const laid = union(greenSet, polySet(LAWNS.map((l) => [l]))), onIsle = diff(inter(laid, isles), offset(walled, 0.35, 'miter'), offset(road, 0.5), boardwalk, pool, buildings, fixed), deep = offset(onIsle, -0.6, 'miter');

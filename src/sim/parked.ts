@@ -7,13 +7,13 @@ import type { Ctx } from './ctx.ts';
 import { DIMS, VT, type VehicleState } from './types.ts';
 import { Buckets, along, clamp, hash2, hypot, polyLength } from './util.ts';
 import { mixColours } from './colours.ts';
-import { EXOTIC, garaged, parkRare } from './rare.ts';
+import { garaged, parkRare } from './rare.ts';
 import type { Doors } from './doors.ts';
 import { older } from './older.ts';
 
 /** How far around they stand, and from where on they may come and go in plain view (src/app/living.ts does not draw them any more there). */
 const REACH = 290; export const SEEN = 270;
-const model = (r: number): number => (r < 0.3 ? VT.Sedan : r < 0.325 ? VT.Electric : r < 0.46 ? VT.Hatch : r < 0.8 ? VT.Suv : r < 0.837 ? VT.Crossover : r < 0.84 ? VT.Fastback : r < 0.92 ? VT.Pickup : r < 0.975 ? VT.Van : r < 0.992 ? VT.Taxi : VT.Police);
+const model = (r: number): number => (r < 0.3 ? VT.Sedan : r < 0.325 ? VT.Electric : r < 0.46 ? VT.Hatch : r < 0.785 ? VT.Suv : r < 0.797 ? VT.Wagon : r < 0.822 ? VT.Crossover : r < 0.84 ? VT.Fastback : r < 0.92 ? VT.Pickup : r < 0.975 ? VT.Van : r < 0.992 ? VT.Taxi : VT.Police);
 
 /** Share of a car park that is taken, by the hour. */
 const FULL: [number, number][] = [[0, 0.16], [6, 0.14], [8, 0.55], [10, 0.86], [15, 0.88], [18, 0.66], [21, 0.52], [24, 0.16]];
@@ -83,12 +83,12 @@ export class Parked {
     // out: too far away, or more than there is room for
     for (let k = this.n - 1; k >= 0; k--) {
       const s = this.shown[k]!, d = hypot(this.x[s]! - c.cx, this.z[s]! - c.cz), away = c.hidden(this.x[s]!, this.z[s]!, 70, SEEN);
-      if ((away && (d > REACH + 20 || d > 150 || this.n > max || this.rank[s]! > full(c.hour) || (EXOTIC.has(this.type[s]!) && garaged(c)))) || this.n > this.shown.length) { this.on[s] = 0; this.shown[k] = this.shown[--this.n]!; }
+      if ((away && (d > REACH + 20 || d > 150 || this.n > max || this.rank[s]! > full(c.hour) || (this.type[s] === VT.Supercar && garaged(c)))) || this.n > this.shown.length) { this.on[s] = 0; this.shown[k] = this.shown[--this.n]!; }
     }
     if (this.n >= max) return;
     let m = 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = this.start[j * W + i]!; k < this.start[j * W + i + 1]!; k++) {
-      const s = this.list[k]!; if (this.on[s] || this.rank[s]! > full(c.hour) || (EXOTIC.has(this.type[s]!) && garaged(c))) continue; const d = hypot(this.x[s]! - c.cx, this.z[s]! - c.cz); if (d > REACH) continue;
+      const s = this.list[k]!; if (this.on[s] || this.rank[s]! > full(c.hour) || (this.type[s] === VT.Supercar && garaged(c))) continue; const d = hypot(this.x[s]! - c.cx, this.z[s]! - c.cz); if (d > REACH) continue;
       if ((!now && !c.hidden(this.x[s]!, this.z[s]!, 70, SEEN)) || this.taken?.(s)) continue;
       this.score[s] = d * (d > 40 && c.high < 0.5 && !c.inSight(this.x[s]!, this.z[s]!) ? 2.4 : 1); this.heap[m++] = s;
     }

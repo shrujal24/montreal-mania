@@ -8,7 +8,7 @@
  * Sources: OpenStreetMap (ODbL) and City of Toronto open data; see docs/credits/streets.md. Downloads are cached in data/raw.
  * If public/data/buildings.json exists its walls keep people, props and laneways out of the buildings (bake that file first).
  */
-import { LAND_FINE } from '../../src/shared/sheets.ts';
+import { LAND_FINE, SHEET } from '../../src/shared/sheets.ts';
 import { layLand } from '../lib/land.ts';
 import { tracksOver } from './rail-west.ts';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -90,7 +90,7 @@ export async function bake(log: (s: string) => void = () => {}, built?: Building
   for (const w of links) { const to = w.tags.destination ?? w.tags['destination:street'], n = w.refs[0]!; if (!to || fast.has(n) || starts.get(n)! < 2 || !stops.has(n)) continue; const l = wayLine(osm, w); if (l.length < 4 || l[0]! < WORLD.minX || l[0]! > WORLD.maxX || l[1]! < WORLD.minZ || l[1]! > WORLD.maxZ) continue; const p = pointAt(l, Math.min(45, lineLen(l) * 0.8)); exits.push([r2(l[0]!), r2(l[1]!), '', to, r2(p.x), r2(p.z)]); }
   const file: StreetsFile & Extras = {
     version: 1,
-    attribution: 'Streets © OpenStreetMap contributors (ODbL). Contains information licensed under the Open Government Licence – Toronto.',
+    attribution: SHEET.id === 'montreal' ? 'Streets © OpenStreetMap contributors (ODbL). Roads, pavements, trees, lights and benches: Ville de Montréal (Creative Commons Attribution 4.0).' : 'Streets © OpenStreetMap contributors (ODbL). Contains information licensed under the Open Government Licence – Toronto.',
     notes: NOTES,
     nodes, edges,
     walkNodes: walk.nodes.map((n) => ({ x: r2(n.x), z: r2(n.z) })), walkEdges: walk.edges,

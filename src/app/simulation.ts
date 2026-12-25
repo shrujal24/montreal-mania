@@ -52,7 +52,7 @@ export class Simulation implements SimApi {
     const many = /^(auto|own)@([\d.]+),([\d.]+)$/.exec(this.recall('to.crowd') ?? ''); if (many?.[1] === 'auto') this.crowding.begin(Number(many[2])); else if (many) { this.crowding.set('people', Number(many[2])); this.crowding.set('vehicles', Number(many[3])); } this.crowded();
     // where the ladder of picture settings begins: what held last time in a window of this size, or a guess by the graphics chip
     // (a much lower one may only mean that the machine was busy that day: then it is measured anew behind the loading screen)
-    const rung = /^(\d+)@(\d+)$/.exec(this.recall('to.level') ?? ''), here = this.windowPixels(), hope = Math.min(this.touch.on ? POCKET : 10, guess(engine.chip.vendor, engine.chip.kind, this.touch.on)); this.known = !!rung && Math.abs(Math.log(Number(rung[2]) / here)) < 0.25 && Number(rung[1]) >= hope - 2;
+    const rung = /^(\d+)@(\d+)$/.exec(this.recall('to.level') ?? ''), here = this.windowPixels(), hope = Math.min(this.touch.on ? POCKET : 4, guess(engine.chip.vendor, engine.chip.kind, this.touch.on)); this.known = !!rung && Math.abs(Math.log(Number(rung[2]) / here)) < 0.25 && Number(rung[1]) >= hope - 2;
     this.quality.window = here; this.quality.begin(this.known ? Number(rung![1]) : hope); this.proven = this.known ? Number(rung![1]) : -1;
     engine.setPixels(this.quality.canvas);
   }
@@ -164,7 +164,7 @@ export class Simulation implements SimApi {
   capture(): void {
     // the WebGPU canvas is only readable in the same task as the frame that drew it
     this.engine.app.once('frameend', () => this.canvas.toBlob((b) => {
-      if (!b) return; const d = new Date(), z = (n: number) => String(n).padStart(2, '0'), name = `toronto-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
+      if (!b) return; const d = new Date(), z = (n: number) => String(n).padStart(2, '0'), name = `montreal-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
       const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); };
       // on an iPhone a download ends up among the files; its share sheet can put a picture where the pictures are
       const files = [new File([b], name, { type: 'image/png' })]; if (this.touch.on && /apple/i.test(navigator.vendor) && navigator.canShare?.({ files })) navigator.share({ files }).catch((e: unknown) => { if ((e as DOMException).name !== 'AbortError') save(); }); else save();

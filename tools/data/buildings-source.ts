@@ -9,13 +9,16 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { toWorld, WORLD, worldBBox } from '../../src/shared/geo-ref.ts';
-import { DOWNTOWN } from '../../src/shared/sheets.ts';
+import { DOWNTOWN, SHEET } from '../../src/shared/sheets.ts';
+
+const MONTREAL = SHEET.id === 'montreal';
 import type { Ring } from './buildings-geom.ts';
+import { far, models, parts as houses } from '../montreal/sources.ts';
 import { cropName } from '../lib/where.ts';
 
 const ROOT = resolve(import.meta.dir, '../..');
 export const RAW = join(ROOT, 'data/raw/buildings');
-export const OSM_PBF = join(ROOT, 'data/raw/osm/Toronto.osm.pbf');
+export const OSM_PBF = join(ROOT, 'data/raw/osm/Montreal.osm.pbf');
 const CITY = 'https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/387b2e3b-2a76-4199-8b3b-0b7d22e2ec10/resource';
 const SOURCES = [
   { zip: '3dmassing_2026.zip', dir: 'massing2026', probe: '3DMassingShapefile_2026_WGS84.dbf', url: `${CITY}/41b2075d-1aad-4b17-9f61-7bf2de404cd8/download/3dmassingshapefile_2026_wgs84.zip` },
@@ -38,7 +41,7 @@ async function download(url: string, to: string): Promise<void> {
 /** Makes sure every archive is on disk and unpacked. A no-op on later runs. */
 export async function ensureSources(): Promise<void> {
   mkdirSync(RAW, { recursive: true });
-  for (const s of SOURCES) {
+  if (!MONTREAL) for (const s of SOURCES) {
     const dir = join(RAW, s.dir), zip = join(RAW, s.zip);
     if (existsSync(join(dir, s.probe))) continue;
     if (!existsSync(zip)) await download(s.url, zip);
@@ -50,7 +53,7 @@ export async function ensureSources(): Promise<void> {
   }
   if (!existsSync(OSM_PBF)) {
     mkdirSync(join(ROOT, 'data/raw/osm'), { recursive: true });
-    await download('https://download.bbbike.org/osm/bbbike/Toronto/Toronto.osm.pbf', OSM_PBF);
+    await download('https://download.bbbike.org/osm/bbbike/Montreal/Montreal.osm.pbf', OSM_PBF);
   }
 }
 
@@ -110,6 +113,7 @@ export function baseElevations(): Map<string, number> {
 export interface Part25 { h: number; rings: Ring[] }
 /** 2025 massing parts near the square: rings in world metres and average height above grade. */
 export function parts2025(): Part25[] {
+  if (MONTREAL) return houses();
   return cached('parts-2025.json', () => {
     const base = join(RAW, 'sh2025/3DMassingShapefile_2025_WGS84'), shp = readFileSync(`${base}.shp`), dv = new DataView(shp.buffer, shp.byteOffset, shp.byteLength);
     const d = dbfLayout(`${base}.dbf`), f = d.fields.get('AVG_HEIGHT')!, rec = Buffer.alloc(f.len);
@@ -146,6 +150,7 @@ export interface FarPart { h: number; plan: boolean; rings: Ring[] }
 /** Everything over `FAR_MIN` metres within `reach` of the square, and the lie of the land as [x, z, metres above sea] per 150 m cell. */
 const FAR_MIN = 22;
 export function farParts(reach: number): { parts: FarPart[]; ground: [number, number, number][] } {
+  if (MONTREAL) return far(reach);
   return cached(`skyline-${reach}-2025.json`, () => {
     const base = join(RAW, 'sh2025/3DMassingShapefile_2025_WGS84'), shp = readFileSync(`${base}.shp`), dv = new DataView(shp.buffer, shp.byteOffset, shp.byteLength);
     const d = dbfLayout(`${base}.dbf`), table = Buffer.alloc(d.count * d.size);
@@ -255,6 +260,7 @@ const CUT = 2;
 
 /** All 3-D models that touch the square plus `margin` metres. */
 export function models2026(margin: number): Model[] {
+  if (MONTREAL) return models(margin);
   const base = baseElevations(), dir = join(RAW, 'mp2026/3DMassingMultipatch_2026_WGS84.gdb'), out = new Map<string, Model>();
   const [x0, z0, x1, z1] = [WORLD.minX - margin, WORLD.minZ - margin, WORLD.maxX + margin, WORLD.maxZ + margin];
   // table 1 is the catalogue; the massing lives in one feature class per city map tile, downtown being 50G..51H

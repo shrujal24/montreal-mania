@@ -7,7 +7,7 @@ import { CURB_H, LAKE_Y, WORLD, worldGrid } from '../shared/geo-ref.ts';
 import { LAND_CELL, landPieces, riseAt } from '../shared/rise.ts';
 import { DIVE, DIVE_LINES, GATE_X, RAIL_TOP, VIADUCT_X, bedAt, bedLines, bedPieces, bedRun, bedSpans, diveAt, diving } from '../shared/rail.ts';
 import { bends, trackless } from '../shared/rail-bends.ts';
-import { LAND_FINE } from '../shared/sheets.ts';
+import { LAND_FINE, RAIL_FINE } from '../shared/sheets.ts';
 import { FOLDS, isHilly, landAt } from '../shared/land.ts';
 import { DOWNTOWN } from '../shared/sheets.ts';
 import type { Poly, StreetsFile } from '../shared/city-types.ts';
@@ -178,9 +178,9 @@ export function buildGround(s: StreetsFile, prims: PrimList, height: Float32Arra
   const m = new MeshOut(), R = rng(99), firm: number[] = [];
   height.fill(LAKE_Y);
   /** With the new land the bed of the railway bends every few metres. The expressway lies in cuts of its own in the west, whose floor stays as deep below the land as it was. */
-  const bent = (d: StreetsFile['decks'][number]): StreetsFile['decks'][number] => (LAND_FINE && !trackless(d, s.rail) ? { ...d, poly: { outer: bends(d.poly.outer), ...(d.poly.holes ? { holes: d.poly.holes.map(bends) } : {}) } } : d);
+  const bent = (d: StreetsFile['decks'][number]): StreetsFile['decks'][number] => (RAIL_FINE && !trackless(d, s.rail) ? { ...d, poly: { outer: bends(d.poly.outer), ...(d.poly.holes ? { holes: d.poly.holes.map(bends) } : {}) } } : d);
   const cuts = s.decks.filter((d) => d.kind === 'cut').map(bent), unders = s.decks.filter((d) => d.kind === 'under').map(bent); // the floor of the railway cut, before the land around it is put on top
-  const sunk = new Set([...cuts, ...unders].filter((d) => LAND_FINE && trackless(d, s.rail))), bed = (d: (typeof cuts)[number], x: number, z: number): number => bedAt(x, sunk.has(d) ? undefined : z);
+  const sunk = new Set([...cuts, ...unders].filter((d) => RAIL_FINE && trackless(d, s.rail))), bed = (d: (typeof cuts)[number], x: number, z: number): number => bedAt(x, sunk.has(d) ? undefined : z);
   const pieces = (d: (typeof cuts)[number], tri: number[], emit: (q: number[]) => void): void => { if (sunk.has(d)) emit([0, 2, 4].flatMap((i) => [tri[i]!, bedAt(tri[i]!), tri[i + 1]!])); else bedPieces(tri, emit); };
   const floor = (d: (typeof cuts)[number], x: number, z: number): number => bed(d, x, z) - (d.dive ? diveAt(x) : 0);
   for (const d of cuts) rounded(d.poly, true, (ax, az, bx, bz, cx, cz) => pieces(d, [ax, az, bx, bz, cx, cz], (q) => { const y = (i: number): number => q[i + 1]! - (d.dive ? diveAt(q[i]!) : 0); for (let i = 3; i + 3 < q.length; i += 3) rasterTri(height, q[0]!, y(0), q[2]!, q[i]!, y(i), q[i + 2]!, q[i + 3]!, y(i + 3), q[i + 5]!, true); }));
@@ -358,9 +358,9 @@ export function buildGround(s: StreetsFile, prims: PrimList, height: Float32Arra
   const other = [...cuts, ...unders].filter((d) => d.dive || sunk.has(d)).map(({ poly: { outer: r } }) => { const xs = r.filter((_, i) => !(i & 1)), zs = r.filter((_, i) => i & 1); return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] as const; });
 /** A surface that lies `low` under the bed, or in the trench of the fly-under, in pieces that are flat however the land bends. */
   const laid = (d: (typeof cuts)[number], upward: boolean, low: number, kind: number, mat: number, dive = false, raster = false): void => {
-    const ray = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): void => prims.push(ax, ay, az, bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az, deckFlag(mat, false), 0), rays = LAND_FINE && !dive && !sunk.has(d) ? new Whole() : null; // (rays need no corner where nothing bends)
+    const ray = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): void => prims.push(ax, ay, az, bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az, deckFlag(mat, false), 0), rays = RAIL_FINE && !dive && !sunk.has(d) ? new Whole() : null; // (rays need no corner where nothing bends)
     const seen = new Map<string, number>(), y = (q: readonly number[], i: number): number => q[i + 1]! - low - (dive ? diveAt(q[i]!) : 0), v = (q: readonly number[], i: number): number => { const k = `${Math.round(q[i]! * 500)},${Math.round(q[i + 2]! * 500)}`; let n = seen.get(k); if (n === undefined) seen.set(k, (n = m.v(q[i]!, y(q, i), q[i + 2]!, q[i]!, q[i + 2]!, kind))); return n; };
-    const own = LAND_FINE && !sunk.has(d), from = m.p.length / 6, draw = (q: readonly number[]): void => { for (let i = 3; i + 3 < q.length; i += 3) m.i.push(v(q, 0), v(q, i), v(q, i + 3)); };
+    const own = RAIL_FINE && !sunk.has(d), from = m.p.length / 6, draw = (q: readonly number[]): void => { for (let i = 3; i + 3 < q.length; i += 3) m.i.push(v(q, 0), v(q, i), v(q, i + 3)); };
     rounded(d.poly, upward, (ax, az, bx, bz, cx, cz) => { const tri = [ax, az, bx, bz, cx, cz]; if (own) bedSpans(tri, draw, dive ? DIVE_LINES : []); pieces(d, tri, (q) => { if (!own) draw(q); for (let i = 3; i + 3 < q.length; i += 3) { const j = i + 3, y0 = y(q, 0), y1 = y(q, i), y2 = y(q, j); if (raster) rasterTri(height, q[0]!, y0, q[2]!, q[i]!, y1, q[i + 2]!, q[j]!, y2, q[j + 2]!); if (rays) rays.add(q, i, low); else ray(q[0]!, y0, q[2]!, q[i]!, y1, q[i + 2]!, q[j]!, y2, q[j + 2]!); } }); }); if (own) firm.push(from, m.p.length / 6);
     rays?.each((x, z) => bedAt(x, z) - low, (x0, z0, x1, z1) => upward && !other.some((b) => b[0] < x1 && b[2] > x0 && b[1] < z1 && b[3] > z0), ray);
   };
@@ -381,7 +381,7 @@ export function buildGround(s: StreetsFile, prims: PrimList, height: Float32Arra
         const h0 = bedAt(x0, z0) - over.thickness, h1 = bedAt(x1, z1) - over.thickness; if (Math.min(h0, h1) > 0.3) { u = tilted(x0, z0, x1, z1, 0, 0, h0, h1, false, u); prims.push(x0, 0, z0, x1 - x0, 0, z1 - z0, 0, Math.max(h0, h1), 0, deckFlag(M.concreteDark, true), 0); } continue;
       }
       const b0 = bed(d, x0, z0), b1 = bed(d, x1, z1); if (under(px, pz)) { // no wall within the cut, but a face where the next piece lies deeper: beside the sunken expressway
-        const o = LAND_FINE && x0 < VIADUCT_X ? [...cuts, ...unders].find((e) => e !== d && inRing(e.poly.outer, px, pz)) : undefined, l0 = o ? bed(o, x0, z0) : b0, l1 = o ? bed(o, x1, z1) : b1; if (Math.min(b0 - l0, b1 - l1) > 0.05) { u = tilted(x0, z0, x1, z1, l0, l1, b0, b1, false, u); prims.push(x0, Math.min(l0, l1), z0, x1 - x0, 0, z1 - z0, 0, Math.max(b0 - l0, b1 - l1), 0, deckFlag(M.concreteDark, true), 0); } continue;
+        const o = RAIL_FINE && x0 < VIADUCT_X ? [...cuts, ...unders].find((e) => e !== d && inRing(e.poly.outer, px, pz)) : undefined, l0 = o ? bed(o, x0, z0) : b0, l1 = o ? bed(o, x1, z1) : b1; if (Math.min(b0 - l0, b1 - l1) > 0.05) { u = tilted(x0, z0, x1, z1, l0, l1, b0, b1, false, u); prims.push(x0, Math.min(l0, l1), z0, x1 - x0, 0, z1 - z0, 0, Math.max(b0 - l0, b1 - l1), 0, deckFlag(M.concreteDark, true), 0); } continue;
       }
       const [p0, q0] = c0, [p1, q1] = c1, bridged = d.kind === 'under', t0 = bridged ? -0.05 : Math.max(b0 + 0.5, RIM), t1 = bridged ? -0.05 : Math.max(b1 + 0.5, RIM), lo = Math.min(b0, b1); if (bridged) { /* in one line with the wall of the open cut, or the sky shows through where they meet */ tilted(x1 - p1, z1 - q1, x0 - p0, z0 - q0, b1, b0, t1, t0, true, x0 + x1 < 2 * GATE_X - 30 ? 1e5 : u); /* (at the end of the tracks it is dark) */ prims.push(x0 - nx, lo, z0 - nz, x1 - x0, 0, z1 - z0, 0, -0.05 - lo, 0, deckFlag(M.concreteDark, true), 0); u += L; continue; }
       tilted(x1 - p1, z1 - q1, x0 - p0, z0 - q0, b1, b0, t1, t0, lo < 0, u); tilted(x0, z0, x1, z1, 0, 0, t0, t1, false, u);
@@ -481,7 +481,7 @@ export function buildGround(s: StreetsFile, prims: PrimList, height: Float32Arra
     const band = (o0: number, y0: number, o1: number, y1: number) => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const xa = p[i * 2]! + nx[i]! * o0, xb = p[i * 2]! + nx[i]! * o1, za = p[i * 2 + 1]! + nz[i]! * o0, zb = p[i * 2 + 1]! + nz[i]! * o1, c = m.v(xa, bed(xa, za) + y0, za, q * 8 + o0, along[i]!, K.Track), d = m.v(xb, bed(xb, zb) + y1, zb, q * 8 + o1, along[i]!, K.Track); if (i) m.i.push(a, b, d, a, d, c); a = c; b = d; } };
     const from = m.p.length / 6, y = 0.012 + (q % 5) * 0.003, head = RAIL_TOP; // tracks that cross at a switch must not lie in one plane
     band(-1.75, y, 1.75, y);
-    for (const c of [-0.7525, 0.7525]) { band(c - 0.036, head, c + 0.036, head); band(c - 0.07, y, c - 0.036, head); band(c + 0.036, head, c + 0.07, y); } if (LAND_FINE) firm.push(from, m.p.length / 6);
+    for (const c of [-0.7525, 0.7525]) { band(c - 0.036, head, c + 0.036, head); band(c - 0.07, y, c - 0.036, head); band(c + 0.036, head, c + 0.07, y); } if (RAIL_FINE) firm.push(from, m.p.length / 6);
   });
 
   // ---- centreline lookup ----

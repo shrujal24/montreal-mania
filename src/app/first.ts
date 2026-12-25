@@ -17,7 +17,7 @@ export const EARLY = ['/textures/rooms/rooms.json'] as const;
 /** So many are fetched before all others: the plan and what is so small that it makes no difference. */ export const SOONER = DOWNTOWN ? 11 : 9;
 /** Paths, and what follows them in the address: the map, which the start screen draws, small ones that somebody waits for, such as the picture on the start screen, then the workers and the map. */
 export const FIRST: readonly (readonly [path: string, more?: string])[] = [
-  ['/data/streets.json'], ['/data/buildings.json'], ...['/textures/rooms/rooms.json', '/textures/manifest.json', '/assets/people/people.json', '/assets/people/wear.json', '/data/parks.json', '/data/art.json', ...MARKET, '/assets/places/cityhall.avif'].map((f) => [f] as const),
+  ['/data/streets.json'], ['/data/buildings.json'], ...['/textures/rooms/rooms.json', '/textures/manifest.json', '/assets/people/people.json', '/assets/people/wear.json', '/data/parks.json', '/data/art.json', ...MARKET, '/assets/places/notredame.avif'].map((f) => [f] as const),
   ['/workers/site.js', COMPUTER], ['/workers/build.js', COMPUTER], ['/workers/extras.js'], ['/workers/land.js'], ['/workers/nature.js'], ...['/data/homes.json', '/data/parking.json', '/data/horizon.json', LAND_PATH, '/data/metro.json'].map((f) => [f] as const), ...ALL_YARDS.map((f) => [f] as const),
   ...['extras', 'signs', 'roadsigns', 'patios', 'fences', 'harbour', 'ways'].map((n) => [`/data/${n}.json`] as const), ['/data/town.bin'], ['/data/harbour.png'],
 ];

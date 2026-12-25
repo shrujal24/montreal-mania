@@ -1,5 +1,6 @@
 /** Twelve-metre low-floor city bus: white with a red band, black window band, folded bike rack on the nose. */
 import { Geo, type V2 } from '../../core/geo.ts';
+import { SHEET } from '../../shared/sheets.ts';
 import { type Body, buildBody, flap, type Look, pair, shut, type Side } from './kit/body.ts';
 import { blink, circle, faceSign, sign, wheels } from './kit/features.ts';
 import { VM } from './kit/mats.ts';
@@ -11,6 +12,7 @@ import { box, clear, door, joint, signAfar } from './kit/transit.ts';
 import { WIPERS } from './kit/wiper-list.ts';
 import { wipers } from './kit/wipers.ts';
 
+/** The band all round: blue for the invented lines of Montréal. */ const BAND = SHEET.id === 'montreal' ? VM.blue : VM.red;
 const L = 12.2, H = L / 2;
 /** Livery lines: skirt, band, window band, roof. */
 const LOW = 0.34, NOSE = 0.8, B0 = 0.95, B1 = 1.27, HEAD = 2.62, ROOF = 3.02;
@@ -90,8 +92,8 @@ function flanks(b: Body, p: Patch, side: Side): void {
   const near = b.lod === 0, far = b.lod === 2, S = (l: V2[]) => b.side(l), e = b.uB + 0.1;
   // red band all round; on the nose it dips to the bumper line
   const n = near ? 6 : 3, cols = (y: number): V2[] => Array.from({ length: far ? 0 : n }, (_, i) => [((n - i - 0.5) * b.s.u2) / n, y] as V2);
-  if (far) p.region({ poly: box(-0.1, e, B0, 1.34), mat: VM.red });
-  else p.region({ poly: [[-0.1, NOSE], ...cols(NOSE).reverse(), ...S([[-5.62, NOSE + 0.01], [-5.35, B0]]), [e, B0], [e, B1], ...S([[-5.5, B1]]), ...cols(B1), [-0.1, B1]], mat: VM.red });
+  if (far) p.region({ poly: box(-0.1, e, B0, 1.34), mat: BAND });
+  else p.region({ poly: [[-0.1, NOSE], ...cols(NOSE).reverse(), ...S([[-5.62, NOSE + 0.01], [-5.35, B0]]), [e, B0], [e, B1], ...S([[-5.5, B1]]), ...cols(B1), [-0.1, B1]], mat: BAND });
   p.region({ poly: S([[-5.55, 1.34], [5.0, 1.34], [5.0, HEAD], [-5.6, HEAD]]), mat: far ? VM.glass : VM.gloss });
   const P = (z0: number, z1: number) => clear(b, p, z0, z1, 1.38, HEAD - 0.05, 2.28);
   if (far) {

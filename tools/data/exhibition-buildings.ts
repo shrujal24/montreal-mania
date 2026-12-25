@@ -4,7 +4,7 @@
  */
 import { FacadeStyle as S, RoofKind, type BuildingRec, type RGB } from '../../src/shared/city-types.ts';
 
-const FILE = new URL('../../public/data/buildings.json', import.meta.url).pathname, check = process.argv.includes('--check'), text = await Bun.file(FILE).text(), file = JSON.parse(text) as { buildings: BuildingRec[] };
+const FILE = Bun.fileURLToPath(new URL('../../public/data/buildings.json', import.meta.url)), check = process.argv.includes('--check'), text = await Bun.file(FILE).text(), file = JSON.parse(text) as { buildings: BuildingRec[] };
 if (JSON.stringify(file) !== text.trim()) console.log('note: the file is written in another way than JSON.stringify does');
 type Look = Partial<Pick<BuildingRec, 'name' | 'style' | 'wall' | 'glass' | 'trim' | 'floorH' | 'groundH' | 'bayW'>>;
 const BUFF: RGB = [196, 160, 108], STONE: RGB = [176, 166, 148], GREEN: RGB = [58, 92, 80], DARK: RGB = [58, 66, 68];

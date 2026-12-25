@@ -8,7 +8,7 @@ import { worldRing } from '../../src/models/landmarks/kit.ts';
 
 type Poly = { outer: Line; holes?: Line[] };
 interface Streets { road: Poly[]; plaza: Poly[]; furniture: [string, number, number, number, ...unknown[]][]; flags?: [number, number, string, number?][]; walkNodes: { x: number; z: number }[]; walkEdges: { a: number; b: number; kind: number; width: number }[] }
-const FILE = new URL('../../public/data/streets.json', import.meta.url).pathname, check = process.argv.includes('--check'), s = (await Bun.file(FILE).json()) as Streets, r2 = (v: number): number => Math.round(v * 100) / 100;
+const FILE = Bun.fileURLToPath(new URL('../../public/data/streets.json', import.meta.url)), check = process.argv.includes('--check'), s = (await Bun.file(FILE).json()) as Streets, r2 = (v: number): number => Math.round(v * 100) / 100;
 const W = worldRing(-2592.9, 640, -1.513), at = (x: number, z: number): [number, number] => { const p = W([x, z]); return [r2(p[0]!), r2(p[1]!)]; }, inside = (x: number, z: number, r: Line): boolean => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1]! > z !== r[j + 1]! > z && x < ((r[j]! - r[i]!) * (z - r[i + 1]!)) / (r[j + 1]! - r[i + 1]!) + r[i]!) c = !c; return c; }, on = (p: Poly, x: number, z: number): boolean => inside(x, z, p.outer) && !(p.holes ?? []).some((h) => inside(x, z, h));
 const said: string[] = [];
 
@@ -31,6 +31,6 @@ if (find(...way[0]!) < 0) {
 }
 // 4. OpenStreetMap draws the basins of the two fountains as walls; the model has them already
 interface Fences { solids: [number, number, number, number, number, number, number][]; runs: number[][] }
-const FENCES = new URL('../../public/data/fences.json', import.meta.url).pathname, f = (await Bun.file(FENCES).json()) as Fences, basins = [at(-39.2, -6), at(39.2, -6)], stood = f.solids.length;
+const FENCES = Bun.fileURLToPath(new URL('../../public/data/fences.json', import.meta.url)), f = (await Bun.file(FENCES).json()) as Fences, basins = [at(-39.2, -6), at(39.2, -6)], stood = f.solids.length;
 f.solids = f.solids.filter((q) => !basins.some(([x, z]) => Math.hypot((q[2] + q[4]) / 2 - x, (q[3] + q[5]) / 2 - z) < 6)); if (stood !== f.solids.length) { said.push(`${stood - f.solids.length} pieces of wall before the fountains gone`); if (!check) await Bun.write(FENCES, JSON.stringify(f)); }
 console.log(said.length ? said.join('\n') : 'nothing to do'); if (said.length && !check) await Bun.write(FILE, JSON.stringify(s));

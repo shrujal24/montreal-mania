@@ -50,4 +50,4 @@ const server = Bun.serve({
     return p ? file(p) : new Response('Not found', { status: 404 });
   },
 });
-console.log(`Toronto ${prod ? '(production build)' : '(dev)'}  →  http://localhost:${server.port}`);
+console.log(`Montréal ${prod ? '(production build)' : '(dev)'}  →  http://localhost:${server.port}`);

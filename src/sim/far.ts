@@ -13,7 +13,7 @@ import type { Ctx } from './ctx.ts';
 import type { Traffic } from './traffic.ts';
 import { CAR_DENSITY, cars, homeward, onRoads, pickCar, taxiPlace } from './demand.ts';
 import { older } from './older.ts';
-import { EXOTIC, rare } from './rare.ts';
+import { enough, rare } from './rare.ts';
 import { DIMS, VT } from './types.ts';
 import { Rand, clamp, hypot } from './util.ts';
 
@@ -270,7 +270,7 @@ export class Far {
   private unseen(l: number, s: number): boolean { const n = this.net, k = n.p0[l]! + clamp(Math.round(s / n.ds[l]!), 0, n.pn[l]! - 1); return this.ctx.hidden(n.X[k]!, n.Z[k]!, 60, 1500); }
   /** One of ours goes over to the detailed simulation, front bumper at s of element e. */
   private hand(i: number, e: number, s: number): boolean {
-    const tr = this.tr; let type = this.type[i]!; if (EXOTIC.has(type) || type === VT.Fastback) for (let w = 0; w < tr.hi; w++) if (tr.alive[w] && tr.type[w] === type) { type = type === VT.Fastback ? VT.Crossover : VT.Sedan; break; } // never two of the rare ones close together
+    const tr = this.tr; let type = this.type[i]!; if (enough(type, tr)) type = type === VT.Fastback ? VT.Crossover : VT.Sedan; // never two of the rare ones close together
     const tint = this.tint[i]!, v = this.v[i]!, w = tr.spawn(type, e, s, v); this.remove(i); if (w < 0) return false; this.handed = w; this.gate[w] = 0; tr.came[w] = 1; tr.tint[w] = tint; tr.lampAt[w] = (((Math.floor(tint * 64) + 0.5) / 64) * 7.31) % 1; if (type === VT.Taxi) tr.hired[w] = tint < 0.4 ? 0 : tr.hired[w] || 1; if (type === VT.Bus) this.onBus?.(1); return true;
   }
   /** Nobody of the others (streetcars, mostly) is where somebody is to be put on lane l. */

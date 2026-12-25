@@ -13,7 +13,7 @@ export const EXOTIC: ReadonlySet<number> = new Set([VT.Supercar, VT.SuperGt]);
 /** Whose place one of them may take: an ordinary private car. */
 const PLAIN: ReadonlySet<number> = new Set([VT.Sedan, VT.Hatch, VT.Suv]);
 /** Share of the private cars, which are six in ten of all that drive, on a warm dry day in an ordinary street. */
-const SHARE = 0.0105;
+const SHARE = 0.026;
 
 /** Streets one drives along to be seen; Yorkville lies on the midtown sheet of the map. */
 const SCENE = /^(Yorkville Avenue|Cumberland Street|Hazelton Avenue|Bay Street|King Street West)$/;
@@ -25,15 +25,17 @@ export const scene = (street: string, x: number, z: number): number => (SCENE.te
 export const garaged = (c: Ctx): boolean => c.snow > 0.01 || c.snowCover > 0.01 || c.temp < 1;
 /** Chance that a private car starting here now is one of them. */
 function share(c: Ctx, place: number): number {
-  if (garaged(c)) return 0;
   const warm = smooth(4, 17, c.temp), evening = Math.max(smooth(16.5, 19, c.hour), 1 - smooth(1, 2.5, c.hour)), free = c.date >= 0 && (c.weekday === 0 || c.weekday === 6 || (c.weekday === 5 && c.hour > 16)) ? 1 : 0;
   return SHARE * (0.4 + 0.6 * warm) * (1 - 0.6 * clamp01(c.rain * 2)) * (1 + place * (0.3 + warm * (0.7 * evening + 0.4 * free)));
 }
-/** What starts instead of `type`; never two of the same model at a time. */
+/** So many of one model at a time are enough: one supercar, a few of the others. */
+const MOST: Partial<Record<number, number>> = { [VT.Supercar]: 1, [VT.SuperGt]: 3, [VT.Fastback]: 3 };
+export const enough = (type: number, tr: Pick<Traffic, 'hi' | 'alive' | 'type'>): boolean => { let n = MOST[type] ?? 1e9; for (let v = 0; v < tr.hi; v++) if (tr.alive[v] && tr.type[v] === type && --n <= 0) return true; return false; };
+/** What starts instead of `type`. */
 export function rare(type: number, tr: Pick<Traffic, 'nextId' | 'hi' | 'alive' | 'type'>, c: Ctx, street: string, x: number, z: number): number {
   if (!PLAIN.has(type)) return type; const id = tr.nextId, r = hash2(id, 7717);
   if (r >= SHARE * 2.4 || r >= share(c, scene(street, x, z))) return type;
-  const t = hash2(id, 7718) < 0.45 ? VT.Supercar : VT.SuperGt; for (let v = 0; v < tr.hi; v++) if (tr.alive[v] && tr.type[v] === t) return type; return t;
+  const t = hash2(id, 7718) < 0.25 && !garaged(c) ? VT.Supercar : VT.SuperGt; return enough(t, tr) ? type : t;
 }
 
 const pcg = (v: number): number => { const s = (Math.imul(v, 747796405) + 2891336453) >>> 0, w = Math.imul((s >>> ((s >>> 28) + 4)) ^ s, 277803737) >>> 0; return ((w >>> 22) ^ w) >>> 0; };
@@ -52,7 +54,7 @@ export function parkRare(n: number, X: ArrayLike<number>, Z: ArrayLike<number>, 
   const at: number[] = [], hotels: number[] = []; if (doors) for (let d = 0; d < doors.n; d++) if (doors.hotel[d]) hotels.push(d);
   for (let i = 0; i < n; i++) {
     const r = hash2(i, seed + 7719); if (r > 0.11 || !PLAIN.has(type[i]!)) continue; const x = X[i]!, z = Z[i]!;
-    const odds = hotels.some((d) => hypot(doors!.x[d]! - x, doors!.z[d]! - z) < 55) ? 0.11 : x > CLUBS.x0 - 900 && x < CLUBS.x1 && z > CLUBS.z0 && z < CLUBS.z1 ? 0.025 : 0.002;
-    if (r > odds || at.some((k) => hypot(X[k]! - x, Z[k]! - z) < 90)) continue; at.push(i); type[i] = hash2(i, seed + 7720) < 0.45 ? VT.Supercar : VT.SuperGt;
+    const odds = hotels.some((d) => hypot(doors!.x[d]! - x, doors!.z[d]! - z) < 55) ? 0.11 : x > CLUBS.x0 - 900 && x < CLUBS.x1 && z > CLUBS.z0 && z < CLUBS.z1 ? 0.025 : 0.012;
+    if (r > odds || at.some((k) => hypot(X[k]! - x, Z[k]! - z) < 90)) continue; at.push(i); type[i] = hash2(i, seed + 7720) < 0.35 ? VT.Supercar : VT.SuperGt;
   }
 }

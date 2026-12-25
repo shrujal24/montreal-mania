@@ -22,6 +22,8 @@ export class Lens {
     if (live && !this.on) { this.on = true; s.zIndex = '1'; s.pointerEvents = 'none'; s.transformOrigin = '0 0'; s.opacity = '0'; this.place(); void v.offsetWidth; }
     if (this.on) { s.transition = `opacity ${live ? '.4s' : '.1s'}`; s.opacity = live ? '1' : '0'; }
   }
+  /** The city fills the whole screen again at once: the start buttons lie over it. */
+  away(): void { const v = this.view; if (!v || !this.on || this.opening) return; for (const p of ['z-index', 'pointer-events', 'transform-origin', 'opacity', 'transition', 'transform', 'clip-path']) v.style.removeProperty(p); this.on = this.live = false; }
   setSketch(s: Sketch | null): void { this.sketch = s; this.draw(); }
   setNight(n: boolean): void { if (n !== this.night) { this.night = n; this.draw(); } }
   /** `id` = the well-known place that is. Without `at` it lies in another part of the city: then there is only its picture. */

@@ -2,9 +2,10 @@
  * Reads the City's land cover map of 2018 (made from satellite pictures and laser heights; Open Government Licence – Toronto) out of its ESRI file geodatabase.
  * Classes: 1 tree, 2 grass, 3 bare ground, 4 water, 5 building, 6 road, 7 other paved ground, 8 shrub; 0 = not mapped.
  */
-import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { toLatLon } from '../../src/shared/geo-ref.ts';
+import { SHEET } from '../../src/shared/sheets.ts';
 import { transverse, type Frame } from './region-frame.ts';
 
 interface Field { name: string; type: number; nullable: boolean; x0: number; y0: number; scale: number }
@@ -43,7 +44,13 @@ const back = (() => {
 })();
 
 /** Paints the class of the ground into a picture, sampled at the middle of its pixels. */
+/** Montréal: trees from the City's canopy map, grass from OpenStreetMap, put together by tools/montreal/canopy.py. */
+function coverMontreal(raw: string, f: Frame): Uint8Array {
+  const dir = join(raw, '../montreal'), g = JSON.parse(readFileSync(join(dir, 'cover.json'), 'utf8')) as Frame, c = readFileSync(join(dir, 'cover.bin')), out = new Uint8Array(f.w * f.h);
+  for (let j = 0; j < f.h; j++) { const v = Math.floor((f.z0 + (j + 0.5) * f.cell - g.z0) / g.cell); if (v < 0 || v >= g.h) continue; for (let i = 0; i < f.w; i++) { const u = Math.floor((f.x0 + (i + 0.5) * f.cell - g.x0) / g.cell); if (u >= 0 && u < g.w) out[j * f.w + i] = c[v * g.w + u]!; } } return out;
+}
 export function landCover(raw: string, f: Frame): Uint8Array {
+  if (SHEET.id === 'montreal') return coverMontreal(raw, f);
   const t = new Table(join(raw, 'landcover/LandCover2018.gdb/a00000034')), out = new Uint8Array(f.w * f.h), x1 = f.x0 + f.w * f.cell, z1 = f.z0 + f.h * f.cell, w = new Float64Array(2);
   for (let i = 0; i < t.offsets.length; i++) {
     const { num, shape: b, field } = t.row(i), cls = num.gridcode ?? 0; if (!b || !cls) continue; let o = 0; const vu = () => { let l = 0; for (let s = 1; ; s *= 128) { const v = b[o++]!; l += (v & 127) * s; if (v < 128) return l; } }, vs = () => { let v = b[o++]!; const neg = v & 64; let l = v & 63; for (let s = 64; v & 128; s *= 128) { v = b[o++]!; l += (v & 127) * s; } return neg ? -l : l; };

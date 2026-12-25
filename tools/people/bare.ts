@@ -17,7 +17,7 @@ import { basis, directions, rasterise } from './raster.ts';
 
 await MeshoptSimplifier.ready;
 type C3 = [number, number, number];
-const args = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--show'), dir = (args[0] ?? new URL('../../public/assets/people/', import.meta.url).pathname).replace(/\/?$/, '/'), WHOSE = 'g17', BODY = 'r1', TAGS = ['male', 'adult', 'casual', 'summer', 'sport', 'shorts', 'bare'];
+const args = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--show'), dir = (args[0] ?? Bun.fileURLToPath(new URL('../../public/assets/people/', import.meta.url))).replace(/\/?$/, '/'), WHOSE = 'g17', BODY = 'r1', TAGS = ['male', 'adult', 'casual', 'summer', 'sport', 'shorts', 'bare'];
 /** All of them have the first one's body, or that of the fourth, the same with cap, sports glasses and watch; `image`: r1 as he is, r2 dark, with cropped hair and a beard. All are as tall and have legs as long as the man whose movements they have, or their hands would stand beside the phone and their feet in the ground; how tall somebody is in the crowd, the crowd decides. */
 const RUNNERS: { id: string; image: string; like?: string; figure?: Figure; tags?: string[] }[] = [
   { id: 'r1', image: 'r1' },

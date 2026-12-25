@@ -83,9 +83,9 @@ export class Sign {
       this.street = street; const cut = street.indexOf(' & '); let a = cut < 0 ? street : street.slice(0, cut), b = cut < 0 ? '' : street.slice(cut + 3);
       if (b && b === this.lead) { const t = a; a = b; b = t; } this.lead = a; this.second = b;
     }
-    this.near = near; this.spoken.set([street || 'Toronto', near].filter(Boolean).join(', ')); this.dirty = true; return true;
+    this.near = near; this.spoken.set([street || 'Montréal', near].filter(Boolean).join(', ')); this.dirty = true; return true;
   }
-  /** The words on it, for the slim one that fingers get (compass.ts): the street, the one that crosses, the landmark, the height. */ get words(): readonly [string, string, string, string] { return [this.lead || 'Toronto', this.second, this.near, this.up]; }
+  /** The words on it, for the slim one that fingers get (compass.ts): the street, the one that crosses, the landmark, the height. */ get words(): readonly [string, string, string, string] { return [this.lead || 'Montréal', this.second, this.near, this.up]; }
   setTime(digits: string, ap: string): void { if (digits !== this.digits || ap !== this.ap) { this.digits = digits; this.ap = ap; this.dirty = true; } }
   setWeather(label: string, temp: string): void { if (label !== this.sky || temp !== this.temp) { this.sky = label; this.temp = temp; this.dirty = true; } }
   /** Metres above the ground for whoever is in the air, otherwise -1. */
@@ -99,7 +99,7 @@ export class Sign {
     const e = this.em; if (!e) return; const px = (k: number) => f(Math.max(LEAST, k * e)), street = (full: string, size: number, track: number): Run[] => { const s = splitStreet(full), p = f(size); return [{ t: s.name.toUpperCase(), px: p, weight: 700, track: p * track }, ...(s.suffix ? [{ t: s.suffix.toUpperCase(), px: f(Math.max(LEAST * 0.86, p * SMALL)), weight: 700, track: p * SMALL * 0.03, gap: p * 0.2, hung: true }] : [])]; };
     /** Long names get smaller letters until they fit. */ const within = (make: (k: number) => Run[], line: Line, free: number): Run[] => { let r = make(1); for (let k = 1; k > 0.5 && line.width(r) > free; ) r = make((k = Math.max(0.5, Math.min(k - 0.02, (k * free) / line.width(r))))); return r; };
     const W = this.room, ch = this.near ? Math.round(e * H_CROWN) : 0, side = 2 * SIDE * e, lean = 2 * (H_CROWN * 1.25 + ROUND + 0.35) * e;
-    const name = within((k) => street(this.lead || 'Toronto', NAME * e * k, 0.02), this.name, W - side), cross = this.second ? within((k) => street(this.second, Math.max(LEAST, CROSS * e) * k, 0.03), this.cross, W - side) : [];
+    const name = within((k) => street(this.lead || 'Montréal', NAME * e * k, 0.02), this.name, W - side), cross = this.second ? within((k) => street(this.second, Math.max(LEAST, CROSS * e) * k, 0.03), this.cross, W - side) : [];
     const head = this.near ? within((k) => { const p = f(px(HEAD) * k); return [{ t: this.near.toUpperCase(), px: p, weight: 700, track: p * 0.07 }]; }, this.crown, W - lean) : [], foot = px(FOOT), small = f(foot * 0.86), wide = foot * 0.85;
     const tab: Run[] = [...(this.up ? [{ t: this.up, px: foot, weight: 700 }] : []), { t: this.digits, px: foot, weight: 600, gap: wide }, { t: this.ap, px: small, weight: 600, gap: foot * 0.24 }, { t: this.sky, px: foot, weight: 600, gap: wide }, { t: this.temp, px: foot, weight: 600, gap: foot * 0.42 }].filter((a) => a.t);
     const slide = animate && this.live; this.name.set(name, slide); if (cross.length) this.cross.set(cross, slide && this.now[3]! > 1); if (head.length) this.crown.set(head, slide && this.now[1]! > 1); this.tab.set(tab, false);

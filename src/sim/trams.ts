@@ -167,7 +167,7 @@ export class Trams {
       }
       this.place(v);
     }
-    if (c.clock > this.nextTry) { this.nextTry = c.clock + 0.4; this.trySpawn(this.rnd.int(this.routes.length), true); }
+    if (this.routes.length && c.clock > this.nextTry) { this.nextTry = c.clock + 0.4; this.trySpawn(this.rnd.int(this.routes.length), true); }
   }
   private redAhead(v: number): boolean { const n = this.net, el = this.tr.el[v]!; return n.rule[el] === RULE.Signal && n.len[el]! - (this.tr.odo[v]! - this.tr.base[v]!) < 14 && this.sig.light(n.leg[el]!) !== GREEN; }
   private ring(v: number, kind: 'bell' | 'door', back: number): void { this.point(this.tr.tram[v]!, this.along(v) - back); if (hypot(this.P[0]! - this.ctx.x, this.P[2]! - this.ctx.z) < 160) this.ctx.emit(kind, this.P[0]!, this.P[2]!); }

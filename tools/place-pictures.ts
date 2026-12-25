@@ -3,7 +3,7 @@
  * for browsers without WebGPU (src/ui/start.ts). A summer afternoon, 62 degrees from top to bottom, no interface.
  *
  *   bun server.ts                                        (in another window)
- *   bun tools/place-pictures.ts [--port 3000] [id …]     all of them, on every part of the map, or only those named; "toronto" is the large one
+ *   bun tools/place-pictures.ts [--port 3000] [id …]     all of them, on every part of the map, or only those named; "montreal" is the large one
  *
  * To be run again when a place or its view has changed. Writes public/assets/places/<id>.avif, about 60 kB each.
  */
@@ -15,7 +15,7 @@ import { SHEETS } from '../src/shared/sheets.ts';
 import { launch, relay } from './lib/browser.ts';
 
 const a = process.argv.slice(2), cut = a.indexOf('--port'), port = cut < 0 ? '3000' : a.splice(cut, 2)[1]!, OUT = join(import.meta.dir, '../public/assets/places'), W = 1440, H = 900, wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const HERE = SHEETS.downtown.id, todo = [...[...PLACES, ...BEYOND].map((p) => ({ id: p.id, go: p.id, w: 960, slow: !!p.deck, sheet: p.sheet ?? HERE })), { id: 'toronto', go: 'skyline', w: W, slow: false, sheet: HERE }].filter((p) => !a.length || a.includes(p.id)); mkdirSync(OUT, { recursive: true });
+const HERE = SHEETS.downtown.id, todo = [...[...PLACES, ...BEYOND].map((p) => ({ id: p.id, go: p.id, w: 960, slow: !!p.deck, sheet: p.sheet ?? HERE })), { id: 'montreal', go: 'skyline', w: W, slow: false, sheet: 'montreal' }].filter((p) => !a.length || a.includes(p.id)); mkdirSync(OUT, { recursive: true });
 const { page, close } = await launch({ width: W, height: H }), errors = relay(page); let sum = 0;
 /** Waits, half a minute at most, until nobody stands right in front of the camera; in a crowd for the moment with the most room. */
 async function free(): Promise<void> {

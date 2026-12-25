@@ -9,7 +9,7 @@ import { dirname, join, relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { BEYOND, PLACES } from '../src/app/places.ts';
-import { SHEETS, sheetWith } from '../src/shared/sheets.ts';
+import { SHEET, SHEETS, sheetWith } from '../src/shared/sheets.ts';
 import { marked } from '../src/shared/at.ts';
 import { atOnce } from '../src/shared/breathe.ts';
 import { belongs, BUNDLES, nameOf, tie } from '../src/shared/bundle.ts';
@@ -21,10 +21,12 @@ import { ROOMS, roomsOf, smallCopy, SQUARES, squaresOf, TWICE } from './lib/smal
 const ROOT = join(import.meta.dir, '..'), OUT = join(ROOT, 'dist'), PUB = join(ROOT, 'public');
 /** Inputs of `bun run textures:pack` and of the sign atlas; the app never asks for them. */
 const SKIP = ['textures/pbr', 'fonts'].map((p) => join(PUB, p));
+/** Of the other sheets, all in Toronto, nothing goes along: their maps, pictures of their places, and the film that is no longer shown. */
+const places = new Set([...PLACES, ...BEYOND].map((p) => `${p.id}.avif`)), elsewhere = (p: string): boolean => { const n = relative(PUB, p).replaceAll('\\', '/'), d = /^data\/(?:([a-z]+)\/)?([^/]+)$/.exec(n); return SHEET.folder !== '' && ((!!d && (d[1] ? `${d[1]}/` !== SHEET.folder : !/^art\./.test(d[2]!))) || /^assets\/loading\/.*\.mp4$/.test(n) || (/^textures\/signs/.test(n) && !n.startsWith(`textures/signs-${SHEET.id}`)) || (n.startsWith('assets/places/') && !places.has(n.slice(14)) && n !== 'assets/places/montreal.avif')); };
 /** The page or the home screen of a phone asks for these by name. */
 const PLAIN = ['manifest.webmanifest', 'assets/icon.png'];
 const t = performance.now(), mark = (d: Uint8Array | string): string => new Bun.CryptoHasher('sha256').update(d).digest('hex').slice(0, 8), files: Record<string, string> = {};
-const all = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return SKIP.includes(p) || f.startsWith('.') ? [] : statSync(p).isDirectory() ? all(p) : [p]; });
+const all = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return SKIP.includes(p) || f.startsWith('.') ? [] : statSync(p).isDirectory() ? all(p) : elsewhere(p) ? [] : [p]; });
 
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 for (const p of all(PUB)) { const name = relative(PUB, p).replaceAll('\\', '/'), plain = PLAIN.includes(name); if (!plain) files[name] = mark(readFileSync(p)); const to = join(OUT, plain ? name : marked(name, files[name]!)); mkdirSync(dirname(to), { recursive: true }); cpSync(p, to); }
@@ -61,7 +63,7 @@ if(n>3){const d=document.querySelector('#first div'),p=document.createElement('p
 halt=new AbortController();wait(8);fetch('./${main}',{cache:'reload',credentials:n%2?'omit':'same-origin',signal:halt.signal}).then(async(r)=>{if(!r.ok)throw 0;for(const b=r.body.getReader();!(await b.read()).done;)wait(8);if(!here)location.reload()}).catch((e)=>{if(e?.name!=='AbortError')wait(2)})}
 wait(20);`;
 /** As soon as main.js is here, and while it is being read: the line would be idle. Phones only ask for the plan; and only for the sheet that is baked into the names. */
-const beyond = BEYOND.map((p) => p.id).join('|'), lost = [...PLACES, ...BEYOND].filter((p) => (p.sheet ?? SHEETS.downtown.id) !== (sheetWith(p.id) ?? SHEETS.downtown).id); if (lost.length) { console.error(`src/shared/sheets.ts does not name ${lost.map((p) => p.id).join(', ')} among the places of their sheet`); process.exit(1); }
+const beyond = BEYOND.map((p) => p.id).join('|'), lost = [...PLACES, ...BEYOND].filter((p) => (p.sheet ?? SHEETS.downtown.id) !== (sheetWith(p.id) ?? SHEET).id); if (lost.length) { console.error(`src/shared/sheets.ts does not name ${lost.map((p) => p.id).join(', ')} among the places of their sheet`); process.exit(1); }
 const next = `<script>${guard}const ahead=()=>{come();const q=location.search,[plan,small,map]=${JSON.stringify(ahead)};if(!/[?&](sheet=|place=(${beyond})(&|$))/.test(q)){const get=(l)=>Promise.all(l.map((f)=>fetch(f).then((r)=>r.blob()).catch(()=>{})));if(matchMedia('(pointer: coarse)').matches||/[?&]device=/.test(q))get(plan);else get([...plan,...small]).then(()=>get(map))}}</script>`;
 const early = soon.map((f) => `<link rel="preload" as="fetch" crossorigin href="./${f}">`), page = readFileSync(join(ROOT, 'index.html'), 'utf8'), start = /const q = location\.search;\s*import\('\.\/main\.js' \+ q\);/;
 if (!start.test(page)) { console.error('index.html does not start main.js the way tools/build.ts expects'); process.exit(1); }

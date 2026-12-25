@@ -51,7 +51,7 @@ export class PlanView {
     this.root = el('div', 'th-plan', { tabindex: 0, role: 'application', 'aria-label': label, 'aria-roledescription': 'map' }, this.stage, this.lit, this.over, this.cross, this.tip);
     const button = (icon: string, t: string, k: number) => { const b = el('button', '', { type: 'button', 'aria-label': t, title: t }, svg(icon)); b.addEventListener('click', () => this.zoom(k)); return b; };
     this.plus = button(ICON.plus, 'Zoom in', 1.7); this.minus = button(ICON.minus, 'Zoom out', 1 / 1.7);
-    this.tools = el('div', 'th-tools', null, el('div', 'th-north', { role: 'img', 'aria-label': `Up is Toronto north. True north is ${TURN} degrees to the ${TRUE}.`, title: `Up is Toronto north, the way the streets run. True north is ${TURN}° to the ${TRUE}.` }, svg(ICON.north)), el('div', 'th-zoom', { role: 'group', 'aria-label': 'Zoom' }, this.plus, this.minus));
+    this.tools = el('div', 'th-tools', null, el('div', 'th-north', { role: 'img', 'aria-label': `Up is Montréal north. True north is ${TURN} degrees to the ${TRUE}.`, title: `Up is Montréal north, the way the streets run. True north is ${TURN}° to the ${TRUE}.` }, svg(ICON.north)), el('div', 'th-zoom', { role: 'group', 'aria-label': 'Zoom' }, this.plus, this.minus));
     this.dragging = new Flag(this.root, 'is-dragging'); this.drawn = new Flag(this.root, 'is-drawn'); this.listen();
   }
 

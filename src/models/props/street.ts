@@ -1,5 +1,6 @@
 /** Poles along the road: lamps, traffic signals, street-name and transit-stop posts. */
 import { m4, type V2, type V3 } from '../../core/geo.ts';
+import { FRENCH } from '../../shared/french.ts';
 import { bothSides, Kit, ngon, type PropSpec } from './kit.ts';
 import { P } from './mats.ts';
 
@@ -114,6 +115,17 @@ export function signalHead(k: Kit): void {
   }
 }
 
+/** Half the width of the head that lies on its side. */ const LYING = 0.66;
+/** Québec: four lamps side by side on a black board, a red square at either end, an amber diamond and a green disc between them, so that nobody needs to see colours. */
+export function lyingHead(k: Kit): void {
+  k.mat(P.plastic).prism('z', k.rr(LYING * 2, 0.5, 0.05, 3), -0.118, -0.106, {}); const S = 0.29, y = 0, z = k.pick(-0.209, -0.204, -0.205);
+  for (const [x, mat, shape] of [[-0.465, P.sigRed, 0], [-0.155, P.sigAmber, 1], [0.155, P.sigGreen, 2], [0.465, P.sigRed, 0]] as const) {
+    k.mat(P.yellow).box(x, y, -0.1, S, S, 0.2, 0.022, 'Z'); if (k.near) k.mat(P.plastic).box(x, y, -0.2035, S - 0.03, S - 0.03, 0.008, 0);
+    if (shape === 2) k.mat(mat).dome([x, y, z], [0, 0, -1], 0.112, k.mid ? 0.02 : 0.004, 16, 2); else k.at(m4.mul(m4.translate(x, y, z - 0.004), m4.rotZ(shape ? Math.PI / 4 : 0)), (q) => q.mat(mat).box(0, 0, 0, shape ? 0.175 : 0.205, shape ? 0.175 : 0.205, 0.014, 0.003));
+    if (k.mid) k.mat(P.yellow).box(x, y + S / 2 - 0.012, -0.3, S - 0.03, 0.007, 0.2, 0).box(x - S / 2 + 0.018, y + 0.03, -0.28, 0.007, S - 0.09, 0.16, 0).box(x + S / 2 - 0.018, y + 0.03, -0.28, 0.007, S - 0.09, 0.16, 0);
+  }
+}
+const HEAD = FRENCH ? lyingHead : signalHead;
 function signalPole(k: Kit, H: number): void {
   if (k.mid) flange(k, 0.38, P.pole);
   k.mat(P.pole).cyl([0, 0, 0], [0, H, 0], 0.108, 0.078, 16, 'top');
@@ -125,9 +137,9 @@ function signalPole(k: Kit, H: number): void {
 }
 /** Head clamped to the road side of the pole at height y. */
 function poleHead(k: Kit, y: number): void {
-  k.move(0, y, -0.2, signalHead);
-  for (const q of k.mid ? [0.42, -0.42] : [0]) k.mat(P.pole).box(0, y + q, -0.14, 0.06, 0.06, 0.2, 0.008);
-  if (k.near) for (const q of [0.42, -0.42]) band(k, y + q, 0.098, 0.07, P.pole);
+  k.move(0, y, -0.2, HEAD); const arms = FRENCH ? [0.12, -0.12] : [0.42, -0.42];
+  for (const q of k.mid ? arms : [0]) k.mat(P.pole).box(0, y + q, -0.14, 0.06, 0.06, 0.2, 0.008);
+  if (k.near) for (const q of arms) band(k, y + q, 0.098, 0.07, P.pole);
 }
 
 /** Pole at the driver's far right; the mast arm reaches `L` metres over the road towards +X. */
@@ -137,8 +149,7 @@ const mast = (L: number): PropSpec => ({
     signalPole(k, 6.35); poleHead(k, 3.72);
     const arm = k.path(9, (t): V3 => [0.06 + L * t, 5.62 + 0.42 * Math.sin((t * Math.PI) / 2), 0]);
     k.mat(P.pole).tube(arm, (t) => 0.064 - 0.024 * t, 10, true);
-    k.move(L - 0.3, 5.74, -0.075, signalHead);
-    k.mat(P.pole).box(L - 0.3, 5.98, -0.05, 0.1, 0.2, 0.12, 0.01);
+    if (FRENCH) k.move(L - 0.66, 5.96, -0.075, HEAD).mat(P.pole).box(L - 0.66, 5.98, -0.06, 0.5, 0.09, 0.1, 0.01); else { k.move(L - 0.3, 5.74, -0.075, HEAD); k.mat(P.pole).box(L - 0.3, 5.98, -0.05, 0.1, 0.2, 0.12, 0.01); }
     if (k.near) { k.box(0.105, 5.64, 0, 0.05, 0.34, 0.2, 0.01); for (const y of [5.5, 5.78]) band(k, y, 0.092, 0.06, P.pole); }
   },
 });

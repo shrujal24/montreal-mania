@@ -8,13 +8,13 @@
  * a little lower in the north, where our boulevard is. They are metres above the shore like the land; what counts for the city is how much of it the land itself does not give.
  */
 import { landBase, riseAt } from './rise.ts';
-import { LAND_FINE } from './sheets.ts';
+import { DOWNTOWN, LAND_FINE } from './sheets.ts';
 
 /** The path on the back of the hill: x, z, metres above the pavement around the park. */
 export const RIDGE: readonly (readonly [number, number, number])[] = [[-1522, 427, 0], [-1510.6, 459, 1.5], [-1503.4, 481, 3.3], [-1496.6, 504, 4.5], [-1490, 524, 5.3], [-1486.6, 541, 5.4]];
 const HEAP = [-1547, 427, -1467, 552] as const;
 /** Where the ground of the park is not that of the land. With the terraces its squares of 3 m begin at the faces of the walls. */
-export const HILL_BOX: readonly [number, number, number, number] = LAND_FINE ? [-1548, 417, -1260, 576] : HEAP;
+export const HILL_BOX: readonly [number, number, number, number] = !DOWNTOWN ? [1e9, 1e9, 1e9, 1e9] : LAND_FINE ? [-1548, 417, -1260, 576] : HEAP;
 /** The two flights of steps on the way across the hill: foot x, z, head x, z, height, half its width. */
 export const STAIRS = [[-1470.7, 481.1, -1478.7, 481.2, 3.3, 1.35], [-1524.7, 481.7, -1514.2, 481.6, 3.3, 1.35]] as const;
 /** Terrace of the canoe, level with the end of the path, and the ring of stone blocks that holds its southern end: x, z round about, both convex. West, south and east of them the hill falls away. */

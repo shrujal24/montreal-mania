@@ -123,7 +123,7 @@ function clash(b: Being, p: Pose, t: number): { frame: number; head: number; lea
 // ---------------------------------------------------------------- files
 
 const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? undefined : process.argv[i + 1]; };
-const dir = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : new URL('../../public/assets/people', import.meta.url).pathname, out = arg('out') ?? dir, only = arg('only')?.split(',');
+const dir = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : Bun.fileURLToPath(new URL('../../public/assets/people', import.meta.url)), out = arg('out') ?? dir, only = arg('only')?.split(',');
 const m = JSON.parse(readFileSync(join(dir, 'people.json'), 'utf8')) as PeopleManifest, nodes = m.boneNames.length + 1, had = m.clips.findIndex((c) => c.name === NAME), oldFrames = m.clips.reduce((a, c) => a + c.frames, 0), clips = m.clips.filter((c) => c.name !== NAME), kept = clips.reduce((a, c) => a + c.frames, 0), frames = kept + FRAMES;
 if (had >= 0 && had !== m.clips.length - 1) throw new Error(`${NAME} is not the last clip`);
 const startOf = (name: string) => { let a = 0; for (const c of clips) { if (c.name === name) return a; a += c.frames; } throw new Error(`no clip ${name}`); };

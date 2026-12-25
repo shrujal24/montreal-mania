@@ -3,11 +3,12 @@ import type { BuildingsFile, RoadEdge, StreetsFile } from '../shared/city-types.
 import { SHEET, SHEETS } from '../shared/sheets.ts';
 import type { Place } from '../ui/api.ts';
 import { AREAS } from '../ui/areas.ts';
+import { MONTREAL } from './places-montreal.ts';
 
 const P = Math.PI;
 /** `y` starts in the air, `level` on a floor below the street, or on the ground below a deck, where the search for a free spot would lead out from under it. */
 export interface Spot extends Place { pitch?: number; y?: number; level?: number; /** up on the observation level */ deck?: boolean; /** see Stand */ fair?: boolean }
-const ALL: readonly Spot[] = [
+const ALL: Spot[] = [
   { id: 'cityhall', name: 'City Hall', blurb: 'Two curved towers around a saucer, and the pool on Nathan Phillips Square.', x: -15, z: -592.4, yaw: 0.05, pitch: 0.13, pin: [-32, -745] },
   { id: 'union', name: 'Union Station', first: true, blurb: 'The limestone colonnade on Front Street, front door of the city.', x: -93, z: 148.6, yaw: -2.3, pitch: 0.13, pin: [-23, 190] },
   { id: 'dundas', name: 'Yonge and Dundas', first: true, also: ['Yonge-Dundas Square', 'Sankofa Square'], blurb: 'Screens on every wall and four crowds crossing at once.', x: 350, z: -927, yaw: 0.62, pitch: 0.2 },
@@ -76,6 +77,7 @@ const ALL: readonly Spot[] = [
   { id: 'varsity', sheet: 'queenspark', name: 'Varsity Stadium', also: ['Varsity Centre', 'Varsity Arena', 'Varsity Blues', 'Running track'], blurb: 'Eight blue lanes round the football field of the university, right on Bloor Street.', x: -283, z: 24, yaw: 3.14, pitch: 0.02, pin: [-298, 106] },
   { id: 'yorkville', sheet: 'queenspark', name: 'Yorkville', also: ['Village of Yorkville Park', 'Cumberland Street'], blurb: 'Fine shops, and a small park above the subway on Cumberland Street.', x: 147, z: -88, yaw: -1.62, pitch: 0.05, pin: [220, -75] },
 ];
+ALL.push(...MONTREAL);
 const sheetOf = (p: Spot): string => p.sheet ?? SHEETS.downtown.id;
 /** Those of the sheet that is loaded. */
 export const PLACES: readonly Spot[] = ALL.filter((p) => sheetOf(p) === SHEET.id);

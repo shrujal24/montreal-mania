@@ -27,7 +27,7 @@ import { BAKED } from '../lib/where.ts';
 import { BAY, groundFloor, openings } from '../../src/world/backs.ts';
 import type { PlacedShop } from '../../src/world/fronts.ts';
 import { glazedGround, planLobbies } from '../../src/world/lobbies.ts';
-import { YARD_MARK, YARD_THINGS, YARD_UNIT, unpackYards, yardFile } from '../../src/world/yards.ts';
+import { SQUARES, YARD_MARK, YARD_THINGS, YARD_UNIT, unpackYards, yardFile } from '../../src/world/yards.ts';
 import { Field, PointGrid, SC, buffer, closing, diff, disc, dropSmall, fromPath, inter, offset, opening, pieces, polySet, polysToSet, rect, resample, setArea, shoelace, tidy, toPath, toPolys, union, yawOf, type Line, type Paths } from './streets-geom.ts';
 import { REACH, survey, type Survey } from './streets-graph.ts';
 import { isClosed, loadOsm, wayLine, type Osm, type Tags } from './streets-osm.ts';
@@ -35,7 +35,7 @@ import { areas, walls } from './streets-ground.ts';
 import { landCover } from './region-cover.ts';
 import { PHOTO, nearPhoto, onPhoto, photoBox, squares, utm, type Frame } from './region-frame.ts';
 import { cityTrees } from './region-trees.ts';
-import { DOWNTOWN, downtown } from '../../src/shared/sheets.ts';
+import { DOWNTOWN, downtown, SHEET } from '../../src/shared/sheets.ts';
 
 const RAW = join(import.meta.dir, '../../data/raw/region'), CELL = 0.5;
 
@@ -44,7 +44,8 @@ const RAW = join(import.meta.dir, '../../data/raw/region'), CELL = 0.5;
 export interface Seen { /** land cover */ cover: Uint8Array; /** infrared, red, green of April 2023 */ ir: Uint8Array; r: Uint8Array; g: Uint8Array; /** (infrared − red) / (infrared + red) in August 2026, × 127 + 128 */ now: Uint8Array }
 
 export async function seen(f: Frame): Promise<Seen> {
-  const n = f.w * f.h, out: Seen = { cover: landCover(RAW, f), ir: new Uint8Array(n), r: new Uint8Array(n), g: new Uint8Array(n), now: new Uint8Array(n) }, { side, x0, z0 } = PHOTO.square, tiles = squares('square', f).map(([a, b]) => ({ a, b, file: join(RAW, 'photo-square', `${a}_${b}.png`) }));
+  const n = f.w * f.h, out: Seen = { cover: landCover(RAW, f), ir: new Uint8Array(n), r: new Uint8Array(n), g: new Uint8Array(n), now: new Uint8Array(n) }; if (SHEET.id === 'montreal') return unseen(out);
+  const { side, x0, z0 } = PHOTO.square, tiles = squares('square', f).map(([a, b]) => ({ a, b, file: join(RAW, 'photo-square', `${a}_${b}.png`) }));
   const gone = tiles.some((t) => !existsSync(t.file)); if (gone && DOWNTOWN) throw new Error('pictures from above are missing: run bun tools/data/region-fetch.ts first'); if (gone) await coarsely(f, out);
   for (const { a, b, file } of gone ? [] : tiles) {
     const i0 = Math.max(0, Math.ceil((x0 + a * side - f.x0) / f.cell - 0.5)), i1 = Math.min(f.w, Math.ceil((x0 + (a + 1) * side - f.x0) / f.cell - 0.5)), j0 = Math.max(0, Math.ceil((z0 + b * side - f.z0) / f.cell - 0.5)), j1 = Math.min(f.h, Math.ceil((z0 + (b + 1) * side - f.z0) / f.cell - 0.5)); if (i1 <= i0 || j1 <= j0) continue;
@@ -56,6 +57,11 @@ export async function seen(f: Frame): Promise<Seen> {
   const S = 20, nx = Math.ceil(f.w / S) + 1, nz = Math.ceil(f.h / S) + 1, coarse = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const [e, m] = utm(f.x0 + i * S * f.cell, f.z0 + j * S * f.cell), o = Math.floor((red.n0 - m) / red.res) * red.w + Math.floor((e - red.e0) / red.res), a = ir.d[o]!, b = red.d[o]!; coarse[j * nx + i] = (a - b) / (a + b + 1); }
   for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) { const u = i / S, v = j / S, p = Math.floor(u), q = Math.floor(v), k = u - p, l = v - q, o = q * nx + p; out.now[j * f.w + i] = Math.max(0, Math.min(255, 128 + 127 * ((coarse[o]! * (1 - k) + coarse[o + 1]! * k) * (1 - l) + (coarse[o + nx]! * (1 - k) + coarse[o + nx + 1]! * k) * l))); }
   return out;
+}
+
+/** Montréal without pictures from above: what the map of the ground calls tree or grass is green, all the rest is paved. */
+function unseen(out: Seen): Seen {
+  for (let o = 0; o < out.cover.length; o++) { const c = out.cover[o]!, soft = c === 1 || c === 2; out.ir[o] = c === 2 ? 150 : c === 1 ? 105 : 90; out.r[o] = 90; out.g[o] = 90; out.now[o] = soft ? 204 : 134; } return out;
 }
 
 /** Another sheet, for which the sharp pictures were never fetched: the coarse ones of the same flight, 1.6 m a pixel. Lawns of a few metres are found in them, narrow strips are not. */
@@ -173,7 +179,7 @@ function doorsOf(built: BuildingsFile): { doors: Door[]; shops: Paths; fore: Pat
 
 /** The squares of the map from east to west; the outermost ones go on as far as the streets do. */
 interface Square { x0: number; z0: number; x1: number; z1: number }
-const SIDE = WORLD.maxZ - WORLD.minZ, MANY = Math.round((WORLD.maxX - WORLD.minX) / SIDE), MAP: Square[] = Array.from({ length: MANY }, (_, k) => ({ x0: k === MANY - 1 ? WORLD.minX - REACH : WORLD.maxX - (k + 1) * SIDE, x1: k ? WORLD.maxX - k * SIDE : WORLD.maxX + REACH, z0: WORLD.minZ - REACH, z1: WORLD.maxZ + REACH }));
+const MANY = SQUARES, SIDE = SHEET.id === 'montreal' ? (WORLD.maxX - WORLD.minX) / MANY : WORLD.maxZ - WORLD.minZ, MAP: Square[] = Array.from({ length: MANY }, (_, k) => ({ x0: k === MANY - 1 ? WORLD.minX - REACH : WORLD.maxX - (k + 1) * SIDE, x1: k ? WORLD.maxX - k * SIDE : WORLD.maxX + REACH, z0: WORLD.minZ - REACH, z1: WORLD.maxZ + REACH }));
 /** A house stands on every lawn around it: holes that lie below its walls are no use to anybody. */
 function fill(set: Paths, solid: Paths): Paths {
   const holes = set.filter((p) => setArea([p]) < 0), open = opening(diff(union(...holes.map((p) => [[...p].reverse()] as Paths)), solid), 0.05), box = (p: Paths[number]) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of p) { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a, b, c, d] as const; }, seen_ = open.map((p) => box(p));

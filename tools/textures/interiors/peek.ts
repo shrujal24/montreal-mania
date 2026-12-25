@@ -26,7 +26,7 @@ export class Peek {
     const max = (src: Uint8Array, sw: number, sh: number, X: number, Y: number, r: number, out: number): number => { for (let q = Y - r; q < Y + 2 * r; q++) for (let p = X - r; p < X + 2 * r; p++) if (p >= 0 && q >= 0 && p < sw && q < sh) out = Math.max(out, src[q * sw + p]!); return out; };
     for (let l = 0; l < 5; l++) { const w = 192 >> l, h = 96 >> l, d = new Uint8Array(w * h), s = this.most[l - 1]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[y * w + x] = s ? max(s.d, s.w, s.h, x * 2, y * 2, 1, 0) : max(b, W / 2, H / 2, x * 4, y * 4, 4, max(a, W, H, x * 8, y * 8, 8, 0)); this.most.push({ w, h, d }); }
   }
-  static async load(name: string, dir = new URL('../../../public/textures/rooms/', import.meta.url).pathname): Promise<Peek> { const r = (JSON.parse(await Bun.file(`${dir}rooms.json`).text()) as RoomsFile).rooms[name]; if (!r) throw new Error(`${name} is not in rooms.json: bake and pack it first`); return new Peek(r.room, Math.max(r.room[1], r.top ?? 0), !!r.open, await raw(`${dir}${name}.webp`), await raw(`${dir}${name}.d.webp`)); }
+  static async load(name: string, dir = Bun.fileURLToPath(new URL('../../../public/textures/rooms/', import.meta.url))): Promise<Peek> { const r = (JSON.parse(await Bun.file(`${dir}rooms.json`).text()) as RoomsFile).rooms[name]; if (!r) throw new Error(`${name} is not in rooms.json: bake and pack it first`); return new Peek(r.room, Math.max(r.room[1], r.top ?? 0), !!r.open, await raw(`${dir}${name}.webp`), await raw(`${dir}${name}.d.webp`)); }
 
   /** Place in the pictures: x, y, nearness. */
   private at([x, y, z]: V): V { const w = 1 / (1 + z / this.eye), [rw, rh] = this.room; return [((x - rw / 2) * w) / rw + 0.5, ((y - EYE_Y) * w + EYE_Y) / rh, w]; }

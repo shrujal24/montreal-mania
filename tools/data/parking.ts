@@ -11,7 +11,7 @@ import { readOsm } from './harbour-osm.ts';
 
 const ROOT = join(import.meta.dir, '../..'), load = async <T>(n: string): Promise<T> => (await Bun.file(baked(n)).json()) as T;
 const streets = await load<StreetsFile>('streets.json'), built = await load<BuildingsFile>('buildings.json');
-const osm = readOsm(join(ROOT, 'data/raw/osm/Toronto.osm.pbf'), [WORLD.minX, WORLD.minZ, WORLD.maxX, WORLD.maxZ], (t) => t.amenity === 'parking' || t.amenity === 'parking_entrance' || t.building === 'parking');
+const osm = readOsm(join(ROOT, 'data/raw/osm/Montreal.osm.pbf'), [WORLD.minX, WORLD.minZ, WORLD.maxX, WORLD.maxZ], (t) => t.amenity === 'parking' || t.amenity === 'parking_entrance' || t.building === 'parking');
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 let seed = 7; const rnd = (): number => ((seed = (seed * 48271) % 2147483647) / 2147483647);
 const inRing = (r: readonly number[], x: number, z: number): boolean => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1]! > z !== r[j + 1]! > z && x < ((r[j]! - r[i]!) * (z - r[i + 1]!)) / (r[j + 1]! - r[i + 1]!) + r[i]!) c = !c; return c; };
