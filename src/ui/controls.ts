@@ -1,6 +1,5 @@
 /** The list of controls: behind a button and the ? key, never in the way. One sheet with three sides, one for keys and a mouse, one for fingers and one for a controller; the one in use lies on top. */
 import { el, mark, svg } from './dom.ts';
-import { made } from './made.ts';
 import { ICON, MODE_ICON } from './icons.ts';
 import { padLines } from './padhands.ts';
 import { full } from './phone.ts';
@@ -29,7 +28,7 @@ export class Controls {
     const touch = el('div', 'th-lines', null, ...TOUCH.map(([t, l]) => group(t, l.filter((r) => lift || r[1] !== LIFT).flatMap(([icon, what]) => [el('dt', '', null, svg(icon)), el('dd', '', null, what)])))); if (!full.can && /iPhone/.test(navigator.userAgent)) touch.append(el('p', 'th-home', null, HOME));
     this.add('Keys and mouse', keys); this.add('Touch', touch); this.add('Controller', padLines(lift));
     this.shut = el('button', 'th-round', { type: 'button', 'aria-label': 'Close' }, svg(ICON.close)); this.shut.addEventListener('click', close);
-    const sheet = el('div', 'th-paper', null, el('header', '', null, el('h2', '', { id: 'th-controls' }, 'Controls'), this.bar, this.shut), el('div', 'th-scroll', { tabindex: 0, role: 'group', 'aria-labelledby': 'th-controls' }, this.lines, this.credit, made()));
+    const sheet = el('div', 'th-paper', null, el('header', '', null, el('h2', '', { id: 'th-controls' }, 'Controls'), this.bar, this.shut), el('div', 'th-scroll', { tabindex: 0, role: 'group', 'aria-labelledby': 'th-controls' }, this.lines, this.credit));
     this.root = el('div', 'th-controls', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'th-controls', 'aria-hidden': 'true' }, sheet); this.root.inert = true; this.root.addEventListener('click', (e) => { if (e.target === this.root) close(); });
     this.root.addEventListener('keydown', (e) => { // Tab stays on the sheet
       if (e.key !== 'Tab') return; const l = [...this.root.querySelectorAll<HTMLElement>('button,[tabindex="0"]')], i = l.indexOf(document.activeElement as HTMLElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]!.focus();

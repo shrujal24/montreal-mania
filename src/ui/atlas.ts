@@ -13,7 +13,6 @@ import { fold, Gazetteer, type Entry, type Kind, type Target } from './gazetteer
 import { ICON } from './icons.ts';
 import { CLOSE } from './labels.ts';
 import { Lens } from './lens.ts';
-import { made } from './made.ts';
 import { isPark, type Park } from './parks.ts';
 import { PlanView, type Covered } from './planview.ts';
 import { Sketch } from './sketch.ts';
@@ -59,7 +58,7 @@ export class Atlas {
     this.now = press('th-now for-start', () => act.sky(), { 'aria-label': 'Change the time and the weather' }, svg(ICON.sky), el('span', '', null, this.line.node), el('u', '', null, 'Change'));
     this.body = el('div', 'th-body', null, el('div', 'th-sights', { role: 'group', 'aria-label': 'Well-known places' }, el('header', '', null, el('h3', '', null, 'Well-known places'), this.dice), this.again, this.list), el('div', 'th-choice', null, frame, this.now, this.go, bestOn()));
     this.card = el('div', 'th-card', null, this.head, this.body);
-    this.root = el('section', 'th-atlas is-open is-start', { 'aria-label': 'Where to begin', tabindex: -1 }, this.card, this.plan.root, el('div', 'th-legend', null, this.plan.tools, this.credit), made('for-start')); this.now.disabled = true;
+    this.root = el('section', 'th-atlas is-open is-start', { 'aria-label': 'Where to begin', tabindex: -1 }, this.card, this.plan.root, el('div', 'th-legend', null, this.plan.tools, this.credit)); this.now.disabled = true;
     this.fReady = new Flag(this.root, 'is-ready'); this.fFinding = new Flag(this.root, 'is-finding'); this.fChosen = new Flag(this.root, 'has-chosen');
     this.listen(); this.plan.setPlaces(places.filter((p) => !(p as Stand).deck)); /* the tower has its mark already */ this.plan.show(true); this.fill();
     // where to begin when nobody says anything: where the address says, where one was last time, or in front of the first place
@@ -122,6 +121,7 @@ export class Atlas {
     const t = this.chosen; if (!t) return; const go = this.start ? (this.resumed ? 'Go on' : 'Visit') : 'Go', at = this.start ? this.resumed && t.at : t.at && 'to'; this.lead.set(this.start && !this.fReady.value && !this.far ? 'Loading the city' : at ? `${go} ${at}` : go);
     const parts = t.kind === 'street' || t.kind === 'corner' ? t.name.split(' & ') : [], nodes = parts.length ? parts.flatMap((p, i) => { const n = splitStreet(p); return [i ? ' & ' : '', n.name, n.suffix ? el('sup', '', null, ` ${n.suffix}`) : ''] as (Node | string)[]; }) : [t.name]; this.title.replaceChildren(...nodes); this.title.classList.toggle('is-long', t.name.length > 25); this.about.set(t.about);
   }
+  /** Name of the place that is chosen. */ get goal(): string { return this.chosen?.name || 'Montréal'; }
   /** Takes the place that is chosen: into the city, or during the walk elsewhere. */
   begin(): void {
     const t = this.chosen; if (!t) return; if (this.far) { this.act.cross(this.far.sheet!, this.far); return; } if (!this.start) { this.act.go(t); return; }
