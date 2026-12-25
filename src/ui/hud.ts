@@ -69,6 +69,7 @@ const WET: readonly WeatherKind[] = ['clear', 'drizzle', 'rain', 'storm'], WHITE
 const DATA = 'The city is made from map data © OpenStreetMap contributors (ODbL) and open data of the City of Montréal (CC BY 4.0): the 3-D model of its buildings, streets, trees and addresses. Bike stations: BIXI Montréal. Ground heights: HRDEM, Natural Resources Canada (Open Government Licence – Canada).';
 function creditLine(all: string): string { return all.includes('OpenStreetMap') ? DATA : all.trim(); }
 
+/** Hour of the city behind the start buttons. */ const SUNSET = 20.35;
 let fontsReady: Promise<unknown> | null = null;
 /** An empty page in our dress. Whatever stood there before is gone, the drawing in index.html included. */
 function dress(root: HTMLElement): HTMLElement {
@@ -127,10 +128,11 @@ class Interface implements Hud {
   /** Direction of a held [ or ] and when it was pressed. */ private sweep = 0; private sweepAt = 0;
   /** Somebody who has never walked here: where they stood, and how far they turned, until they have got the hang of it. */ private newcomer = recall('to.walked') !== '1'; private fromX = NaN; private fromZ = 0; private fromYaw = 0;
 
+  /** The hour before the city was shown at sunset behind the start buttons. */ private hourWas = NaN;
   constructor(private readonly host: HTMLElement, places: readonly Place[], asked: Stand | null, map: HudMapData | Promise<HudMapData>, fov: () => number, beyond: readonly Place[], private atOnce: boolean) {
     const back = () => this.go('none'); this.controls = new Controls(back, places.some((p) => (p as Stand).deck));
     this.atlas = new Atlas(places, { start: () => this.enter(), go: (t) => this.travel(t), close: back, controls: () => this.go('help'), sky: () => this.go('panel', true, 'world'), tell: (t) => { this.atOnce = false; this.tell.textContent = t; }, cross: (area, place) => { if (this.joined) this.api.cross(area, place); else openArea(area, place?.id); } }, asked, fov, beyond);
-    this.opening = new Opening({ enter: () => { this.fOpening.set(false); this.atlas.begin(); if (!this.inside) this.atlas.root.focus({ preventScroll: true }); }, map: () => { this.fOpening.set(false); this.atlas.root.focus({ preventScroll: true }); }, controls: () => this.go('help'), fly: (on) => { if (this.joined) this.api.setMode(on ? 'tour' : 'walk'); }, word: svg(WORDMARK_TALL) }); this.fOpening = new Flag(host, 'has-opening');
+    this.opening = new Opening({ enter: () => { this.fOpening.set(false); this.atlas.begin(); if (!this.inside) this.atlas.root.focus({ preventScroll: true }); }, map: () => { this.fOpening.set(false); this.atlas.root.focus({ preventScroll: true }); }, controls: () => this.go('help'), fly: (on) => { if (!this.joined) return; const e = this.api.state.env; if (on) { this.hourWas = e.hour; this.api.setHour(SUNSET); } else if (!Number.isNaN(this.hourWas)) { this.api.setHour(this.hourWas); this.hourWas = NaN; } this.api.setMode(on ? 'tour' : 'walk'); }, word: svg(WORDMARK_TALL) }); this.fOpening = new Flag(host, 'has-opening');
     if (!asked && !atOnce) { const back = el('button', 'th-plain th-back', { type: 'button' }, svg(ICON.back), 'Start screen'); back.addEventListener('click', () => this.home()); this.atlas.root.append(back); }
     this.hintBox = el('div', 'th-hintbox', null, el('div', 'th-toast', null, this.hint.node, el('span', 'th-flykeys', null, ...[['E', 'up'], ['Q', 'down'], ['F', 'land']].map(([k, t]) => el('span', '', null, el('kbd', '', null, k), t))))); this.fFly = new Flag(this.hintBox, 'is-fly');
     const tool = (icon: string, t: string, k: string, to: Over) => { const b = el('button', '', { type: 'button', 'aria-keyshortcuts': k }, svg(icon), el('span', '', null, t), el('kbd', '', { 'aria-hidden': 'true' }, k)); b.addEventListener('click', (e) => { e.stopPropagation(); this.go(to); }); return b; };
