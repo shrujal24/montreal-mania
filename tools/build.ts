@@ -25,7 +25,7 @@ const SKIP = ['textures/pbr', 'fonts'].map((p) => join(PUB, p));
 /** Of the other sheets, all in Toronto, nothing goes along: their maps, pictures of their places, and the film that is no longer shown. */
 const places = new Set([...PLACES, ...BEYOND].map((p) => `${p.id}.avif`)), elsewhere = (p: string): boolean => { const n = relative(PUB, p).replaceAll('\\', '/'), d = /^data\/(?:([a-z]+)\/)?([^/]+)$/.exec(n); return SHEET.folder !== '' && ((!!d && (d[1] ? `${d[1]}/` !== SHEET.folder : !/^art\./.test(d[2]!))) || /^assets\/loading\/.*\.mp4$/.test(n) || (/^textures\/signs/.test(n) && !n.startsWith(`textures/signs-${SHEET.id}`)) || (n.startsWith('assets/places/') && !places.has(n.slice(14)) && n !== 'assets/places/montreal.avif')); };
 /** The page or the home screen of a phone asks for these by name. */
-const PLAIN = ['manifest.webmanifest', 'assets/icon.png'];
+const PLAIN = ['manifest.webmanifest', 'assets/icon.png', 'assets/icon-192.png', 'assets/icon-apple.png', 'assets/icon-mask.png', 'assets/icon.svg'];
 const t = performance.now(), mark = (d: Uint8Array | string): string => new Bun.CryptoHasher('sha256').update(d).digest('hex').slice(0, 8), files: Record<string, string> = {};
 const all = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return SKIP.includes(p) || f.startsWith('.') ? [] : statSync(p).isDirectory() ? all(p) : elsewhere(p) ? [] : [p]; });
 
