@@ -20,5 +20,5 @@ Drawn at run time from `public/data/streets.json`, `buildings.json` and `parks.j
 
 ## Made for this project
 
-- Icons, dial, street blade, sun strip, map drawing, the paper view in the window of the start screen and the name of the game on it: original vector work in `src/ui/`. The letters of the name are outlines of Cinzel and Playball (see signs.md); the buttons of the start screen are set in Cinzel. The poster behind them is an original drawing (`tools/montreal/poster_scene.py`) with the car of `tools/montreal/README.md` painted into it (`poster_car.py`). No logos and no third-party icon set.
+- Icons, dial, street blade, sun strip, map drawing, the paper view in the window of the start screen and the name of the game on it: original vector work in `src/ui/`. The letters of the name are outlines of Montserrat (see signs.md). The poster behind them is an original drawing (`tools/montreal/poster_scene.py`) with the car of `tools/montreal/README.md` painted into it (`poster_car.py`). No logos and no third-party icon set.
 - Sound: every sound is computed in `src/audio/bake.ts` and mixed with Web Audio. No recordings or samples are used or downloaded.
